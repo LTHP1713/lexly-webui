@@ -178,10 +178,11 @@ These are the only roles. Backend P1 remapped the old `ADMIN` to `SUPERADMIN` an
 | F5a | AI legal tutor | **Written** | Tutor (F5a.3), Tutor admin: index and spend (F5a.4) |
 | F5b | Vocab & Maxims | **Written** | Vocab and Maxims (F5b.3), Study hub placard and S_STUDENT switch (F5b.2) |
 | F5c | Subject notes | **Written** | Nav split (F5c.0), professor notes (F5c.3), student notes (F5c.4), college notes (F5c.5), subject delete and detail (F5c.7), audit summaries (F5c.8) |
-| F8a | Trial, plans & billing | Not yet | — |
+| F5d | Library notes | Not yet (stub below) | — |
+| F8a | Trial, plans & billing | Not yet (stub below) | — |
 | F6a | C_ADMIN analytics (Sync) | Not yet | — |
 | F6a-2 | Rankings & statistics | Not yet | — |
-| F7 | Solo AI practice | Not yet | — |
+| F7 | Solo AI practice | **Deferred 2026-11-02**, won't be written | — |
 | F8b | Gateway checkout & hardening | Not yet | — |
 | UR | UI refresh | **Written** | Visual language (UR.1), Shell (UR.2), Role homes (UR.3), Screens (UR.4) |
 
@@ -1448,15 +1449,21 @@ Each stub lists what the section must cover. Task IDs are the plan's.
 
 **F5 — AI evaluation UI** (contract §11; on hold with backend Phase 5): F5.1 AI Evaluate gating · F5.2 polling · F5.3 AI suggestion and flag chips · F5.4 failure and retry · F5.5 grid statuses and the AI usage tab.
 
-**F8a — Trial, plans & billing** (contract §14): F8a.3 access banner · F8a.4 `PlanGate` · F8a.5 plans (Buy → `PAYMENTS_UNAVAILABLE`) · F8a.6 billing and cancel auto-renew · F8a.7 SUPERADMIN plans and subscriptions (grant, revoke).
+**F5d — Library notes** (contract §11d LIVE): S_STUDENT `/library-notes` (category chips from `GET /library-notes/categories`, search, PDF view, DOCX/PPTX download, `PlanGate` on `402`) · SUPERADMIN `/admin/library-notes` (upload with category, edit, replace file, delete) · `NOTE_*` audit summaries for entity `LIBRARY_NOTE` · the S_STUDENT tab-bar slot freed by removing Practice (plan §0.6 proposal 7).
+
+**F8a — Trial, plans & billing** (contract §14 LIVE): F8a.3 access banner (trial countdown, "Starts {startsAt}" for a queued pass) · F8a.4 `PlanGate` · F8a.5 plans (Buy → `PAYMENTS_UNAVAILABLE` while the gateway is off; refund copy: none, except a payment deducted but failed) · F8a.6 billing and payment history (auto-renew hidden while `autoRenewAvailable` is `false`) · F8a.7 SUPERADMIN plans (price ≥ ₹1, activation needs a price), subscriptions (revoke only, **no grant**) and payments review (Needs review, `reviewReason`, Mark resolved).
 
 **F6a — C_ADMIN analytics** (contract §12a): F6a.2 overview with "Updated {asOf}" · F6a.3 assessments table · F6a.4 non-submitters and CSV · F6a.5 Sync button (running, failed, cooldown).
 
 **F6a-2 — Rankings & statistics** (contract §12): F6.1 ranking table · F6.2 subject picker per role · F6.3 per student · F6.4 freshness from `generatedAt`.
 
-**F7 — Solo AI practice** (contract §13, to be revised): F7.1 plan gate (`PlanGate`) · F7.2 usage meter (`resetsAt`) · F7.3 generate question · F7.4 attempts · F7.5 generated answer · F7.6 history · F7.7 SUPERADMIN subjects · F7.8 Home card.
+**F7 — Solo AI practice**: deferred 2026-11-02 (contract §13). Not to be written; F0.1's placeholder is removed by plan Feature 3.
 
-**F8b — Gateway checkout & hardening**: F8b.1 checkout and the "confirming payment" state.
+**F8b — Gateway checkout & hardening**: F8b.1 checkout as a **redirect** to PhonePe's `checkout.redirectUrl` (no widget) and `/billing/return?paymentId=` polling `GET /billing/payments/{id}`: confirming, paid, failed (with the refund line and support address), still pending after a lost webhook; `409`, `429` and `503` copy.
+
+**E3 — Email verification and password reset** (no contract yet): verify-your-email notice, forgot password, reset password.
+
+**E4 — Public pages**: terms, privacy, refund policy and contact, reachable signed out and linked from Register, Plans and a footer.
 
 ---
 
@@ -1484,3 +1491,4 @@ Each stub lists what the section must cover. Task IDs are the plan's.
 | 2026-10-20 | F5a written against backend Phase 5a (contract §11a): tutor nav item for every role and the `/admin` Tutor card; the tutor screen (chat list with expiry and delete, thread with pending / failed messages, `[n]` source markers, library and `FILE` sources, not-found answers, composer, quota line and banner, disclaimer, expired conversations); tutor admin Index (re-index, latest run, polling, previous runs) and Spend (URL filters, stat tiles, SVG daily cost chart with a table) tabs; `QUOTA_EXCEEDED` (tutor), `AI_UNAVAILABLE` and `INDEX_RUN_IN_PROGRESS` copy in §0.6. F5 marked on hold |
 | 2026-10-20 | UR (UI refresh) written from the approved design mock: new tokens and type (Manrope for the interface, the serif for legal text), the sidebar shell with a collapsed rail and a floating phone tab bar, the five role homes from existing endpoints (Overview, Overview, Teaching desk, My studies, Study hub), restyle rules for the other screens. Tutor failure copy split (AI_UNAVAILABLE vs maybe answered); spend tab server validation shown as bad filters |
 | 2026-10-26 | F5b written against backend Phase 5b (contract §11b LIVE): `/vocab` and `/maxims` for every role, the Library sub-nav, the S_STUDENT Study hub placard and Vocab ⇄ Maxims switch, the letter bar (`#` bucket, roving focus, sideways scroll on phones), combined search and letter filters, count line, empty and error states. F5c written against backend Phase 5c (contract §11c LIVE): the sidebar / tab-bar split (D11) with the Notes items, the shared `NoteCard`, view (PDF) vs download (Word, PowerPoint), client file checks and copy, professor notes (upload, edit, replace, delete, owner-only), student notes, college notes (metadata and delete only), the subject delete and detail changes, `NOTE_*` audit summaries. `INVALID_FILE` copy for notes and `PLAN_REQUIRED` in §0.6. The F6/F8 stubs replaced by F8a, F6a (Sync), F6a-2 and F8b |
+| 2026-12-01 | Stubs synced with the backend at `c83aebb`: F5d stub added; F8a stub without grants and with the payments review; F7 marked deferred; F8b is a redirect with a return page; E3 and E4 stubs added |

@@ -2,10 +2,44 @@
 
 ## Completed
 
+### 2026-12-01 — Step 1: F4, F5a and F5c closed out (Feature 2)
+
+**Status:** Done. Branch `test/close-out-f4-f5a-f5c`, one PR with the 2026-12-01 docs sync.
+
+- **New `e2e/f5c-notes.spec.ts`** (plan F5c.9 and "Done when"): API setup of two colleges, two professors sharing a subject and a student at each college. A professor uploads a PDF and a DOCX through the dialog, edits the DOCX's title and description and replaces the PDF's file (checked through the API: new `originalFilename`); a colleague's note has no Edit. The student searches (URL `q`), downloads the DOCX (`reading-list.docx`) and views the PDF in the viewer. The other college's student gets `404 NOT_FOUND` on all three files and an empty list. The C_ADMIN sees metadata only, filters by professor (2 of 3) and deletes one. A phone pass, axe on each screen, and cleanup of the notes.
+- **`e2e/api.ts`:** `docx(text)` builds a minimal Word package (stored zip, `node:zlib` `crc32`) that the backend's POI check accepts.
+- **`e2e/f5a-tutor.spec.ts` drift fixes:** the SUPERADMIN's nav Tutor now opens `/tutor`, so the spec follows its **Tutor admin** link; the run badge is matched exactly (the card also says "Running for 0 s"); the conversation count takes direct `li` children only (each answer's Sources list nests its own). Docblock says OpenAI, not Gemini.
+- **Verified against the live backend** (`c83aebb`, local Postgres, gateway off, AI service `225699d` on OpenAI): F5c 7/7; F3 + F4 11/11 desktop; F5a 3/3 with a real re-index (2 min 39 s, 1,042 chunks embedded) and real cited answers. F5a "Done when" checked with a throwaway spec (deleted): the 11th question (usage set to 10 in the DB after the page loaded) shows the quota banner, keeps the question and disables the composer, and the API answers `429 QUOTA_EXCEEDED`; with the AI container stopped the ask shows "Your question wasn't counted" and the quota stays 10 of 10; a stale admin page's Re-index during a run shows the running run, not an error, and a second `POST` answers `409 INDEX_RUN_IN_PROGRESS`; the spend chart shows today's bar. `npm run lint` (one older warning) and the e2e type-check pass.
+- **Found, not fixed here:** the spend page's "Rates now" are the old Gemini rates ($1.125 / $5.625 / $0.2 per million), so the costs shown are overstated for `gpt-5-mini` (backend B13). The re-index `409` screen says both "A run is in progress." and "A re-index is already running." (minor, polish list).
+
+### 2026-12-01 — Step 0: test environment
+
+**Status:** Done (no code change).
+
+- **Backend:** the one on 8080 had been started plainly from `C:\LIS\Lexly`, so it used hosted Supabase and the PhonePe sandbox and wasn't in UTC. Restarted with overrides that outrank the gitignored `config/application.yml` (which is untouched): env `SPRING_DATASOURCE_URL/USERNAME/PASSWORD` for docker Postgres (`lexly`/`lexly`), `LEXLY_AI_SERVICE_URL=http://localhost:8000`, `LEXLY_AI_SERVICE_API_KEY` from the AI service's `SERVICE_API_KEY`, and JVM args `-Duser.timezone=UTC -Dlexly.billing.gateway= -Dlexly.billing.phonepe.client-id= -Dlexly.billing.phonepe.client-secret=`. Exact command in `stepProcess.md` Step 0.
+- **AI service:** `225699d`, OpenAI (`gpt-5-mini`, `text-embedding-3-small`); `/health` ok.
+- **Playwright:** `chromium_headless_shell-1243` installed; `PW_CHROMIUM_PATH` is not set in the user environment, so pass it per run.
+- **Verified against the live backend:** Flyway on `jdbc:postgresql://localhost:5432/lexly` (up to date); a new S_STUDENT registered and its row is in local Postgres; `POST /billing/checkout` → `503 PAYMENTS_UNAVAILABLE`; SUPERADMIN signs in with the e2e password `lexly-superadmin-e2e-1` (the seed password was changed by an earlier F1 run, so `f0-session`'s forced-change test will skip).
+- **Note:** earlier sessions that ran against the plain-started backend may have left test data in Supabase.
+
+### 2026-12-01 — Docs: synced with the backend and the go-live list; delivery plan
+
+**Status:** Done (docs only, branch `docs/sync-2026-12`). No app behaviour changed.
+
+- **Checked:** webui `master` `0cb8c86`, backend `main` `c83aebb` (no change since 2026-11-02; its uncommitted `Lexly-Day-Plan-2026-11-16.md` was read), `lexly-ai-service` `main` `225699d` (OpenAI PR #3, bare-act layouts PR #4).
+- **Contract:** re-copied from the backend master (§11d library notes, §14 as built, payments review, grants removed, §13 deferred). Closes the drift table in plan §0.1.
+- **Plan:** header state lines, §0.1 update note, Feature 2 state, §1.1 rows for F5b and F5c, F5c and F5d phase rows, §8 points to the delivery plan, §9.7–§9.8 and F8b.5 say PhonePe is a redirect (no widget, no script origin).
+- **New `docs/Lexly-Frontend-Delivery-Plan.md`:** step-by-step frontend work (Steps 0–12), blocked group B items with their frontend steps, one go-live needs list, and a visual polish list (P0–P12) from a code read: no per-page titles, a dead notifications bell, about 110 hard-coded colours left, a plain Profile, no public landing or legal pages.
+- **UI spec:** F5d, E3 and E4 stubs; F8a stub without grants and with the payments review; F7 deferred; F8b.1 as a redirect with a return page; changelog.
+- **Status report:** rewritten as a 2026-12-01 snapshot. **CLAUDE.md:** current state, OpenAI, the backend's local config warning, the notes module.
+- **Verified:** `npm run lint` on this tree (one older warning). Nothing else was run.
+- **Still open (plan §0.6 item 8):** the backend contract master's own inconsistencies and the backend repo's docs (TDD addendum for OpenAI, backlog, Deferred Items). Those belong in `lexly-backend`.
+
 ### 2026-10-26 — F5c Subject notes (F5c.0–F5c.9 except the e2e spec)
 
-**Status:** In Progress. Built and unit/component-tested against MSW; **not yet exercised against the
-live backend** and `e2e/f5c-notes.spec.ts` is not written, so F5c is not Done.
+**Status:** Merged to `master` on 2026-11-23 (PR #12, then PR #14 with the review fixes, `c3205fa`). Built and
+unit/component-tested against MSW; **not yet exercised against the live backend** and `e2e/f5c-notes.spec.ts`
+is not written, so F5c is not Done (delivery plan Step 1).
 
 - **F5c.0:** `tabsFor(role)` (≤ 5, C_ADMIN's Audit left off) next to `navFor` (every item, the sidebar's
   list); `AppLayout` uses `tabsFor` for the tab bar. Notes items for C_ADMIN, C_PROFESSOR, C_STUDENT.
@@ -981,7 +1015,7 @@ while anonymous redirects back to `/login`. No console errors in any of it.
 
 ### 2026-11-02 — Final go-live list (plan §0)
 
-**Status:** In Progress, awaiting the owner's review of the list itself. Planning only; no application code changed. Committed on `docs/go-live-list` on 2026-11-20 after a proofread: the AI service is now merged (lexly-ai-service PR #3), and the plan's F8b row, F8a.1 (no grant call; payment review calls added) and the gated-screen lists (library notes in, solo out) were corrected.
+**Status:** In Progress, awaiting the owner's review of the list itself. Merged to `master` as PR #13. Planning only; no application code changed. Committed on `docs/go-live-list` on 2026-11-20 after a proofread: the AI service is now merged (lexly-ai-service PR #3), and the plan's F8b row, F8a.1 (no grant call; payment review calls added) and the gated-screen lists (library notes in, solo out) were corrected.
 
 - **Changed:** plan §0 rewritten as groups A-D, proposed changes, totals, owner questions and a per-role checklist, on top of the backend's committed copy of the plan.
 - **Verified on F5c `5f02340`:** lint, build and 304 unit tests pass. `e2e/f4-grading.spec.ts` 6 passed. `e2e/f5a-tutor.spec.ts` 3 skipped (AI service not running), so F5a isn't verified.
@@ -1278,20 +1312,14 @@ _Nothing blocked._ The auth status-code check from the Register & Login entry wa
 
 ## Next Up
 
-From `docs/Lexly-Frontend-Implementation-Plan.md` §8, using its task IDs. Screen details are in
-`docs/Lexly-UI-Spec.md`.
+From `docs/Lexly-Frontend-Delivery-Plan.md` (2026-12-01), which breaks plan §0 into steps.
 
-Backend Phase 0 and Phase 1 are done, so all of F0 and F1 can be built against a local backend
-on `feature/phase1`.
-
-1. ~~**F0 on `feature/f0-cleanup`**~~ — done 2026-10-14 (entry above). PR #2; CI passed.
-2. ~~**F1 on `feature/f1-identity`**~~ — done 2026-10-14 (entry above). Merge PR #2, then #3.
-3. ~~**F2 on `feature/f2-college-admin`**~~ — done 2026-10-14 (entry above), merged into `master`.
-4. ~~**F3 on `feature/f3-assessments`**~~ — done 2026-10-16 (entry above). Commit, then merge into `master`.
-5. **F4 on `feature/f4-grading`** — built and verified against backend `feature/phase4` 2026-10-18 (In Progress above). Done after backend Phase 4 merges to `main` and the e2e suite is re-run.
-6. ~~F5 (AI evaluation UI)~~: on hold with backend Phase 5 (2026-10-19).
-7. **F5a on `feature/f5a-tutor`**: built 2026-10-20 (In Progress above). Verify against backend `feature/phase5a` with the AI service, then Done once Phase 5a is merged.
-8. ~~**F5b on `feature/f5b-vocab`**~~: done 2026-10-26 (entry above).
-9. **F5c on `feature/f5c-notes`** (subject notes) against backend `main`, starting with the nav split (D11).
-10. F8a (trial & billing), then F6a (C_ADMIN analytics), against MSW mocks of contract §14 / §12a until backend 8a / 6a merge. F6a-2 (rankings) later; F6b to be planned.
-11. Later (D4): choose an app-wide dark-mode approach.
+1. **Owner:** review and approve plan §0 and its proposals (§0.6); give the support address; start PhonePe onboarding, hosting, the email provider and the legal text.
+2. **Step 0–1 (Feature 2):** test environment with the local-config overrides; write `e2e/f5c-notes.spec.ts`; run F3, F4, F5a (after a re-index on OpenAI) and F5c against backend `main`; mark F4, F5a and F5c Done.
+3. **Step 2 (Feature 3):** remove Solo practice.
+4. **Step 3 (Feature 4):** F5d library notes, UI spec first.
+5. **Steps 4–5 (Features 5–6):** F8a trial, plans and billing, then checkout and the return page against mocks.
+6. **Step 6 (Feature 7):** F6a analytics after backend 6a (or against MSW once §12a is agreed).
+7. **Steps 7–12:** rate-limit copy, CSP, account deletion, open-in-view regression, the visual polish pass, per-role journeys and staging.
+8. **Group B, when unblocked:** E1 deployment, E2 PhonePe, E3 email screens, E4 legal pages.
+9. On hold or deferred: F5 (AI grading), F7 (Solo). Later: D4 dark mode.

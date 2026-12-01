@@ -1,6 +1,6 @@
 /**
  * F5a golden path (plan F5a "Done when", UI spec F5a). Needs the backend on Phase 5a **and**
- * `lexly-ai-service` running with a Gemini key; skips with a message otherwise. SUPERADMIN
+ * `lexly-ai-service` running with an OpenAI key; skips with a message otherwise. SUPERADMIN
  * re-indexes and waits for it to succeed; then a fresh C_STUDENT asks a question, gets a cited
  * answer, opens its library source and asks a follow-up in the same chat.
  *
@@ -75,7 +75,10 @@ test('setup: a college with one student (API)', async ({ request }) => {
 test('SUPERADMIN re-indexes and watches the run finish', async ({ page }) => {
   test.setTimeout(15 * 60_000)
   await superadminSignIn(page)
+  // The nav's Tutor opens the ask screen for every role; the SUPERADMIN goes on to Tutor admin.
   await page.getByRole('link', { name: /^Tutor/ }).first().click()
+  await expect(page).toHaveURL(/\/tutor$/)
+  await page.getByRole('link', { name: 'Tutor admin' }).click()
   await expect(page).toHaveURL(/\/admin\/tutor$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Tutor admin' })).toBeVisible()
 
@@ -85,9 +88,9 @@ test('SUPERADMIN re-indexes and watches the run finish', async ({ page }) => {
   await reindex.click()
   await page.getByRole('dialog').getByRole('button', { name: 'Re-index' }).click()
   const latest = page.getByRole('region', { name: 'Latest run' })
-  await expect(latest.getByText('Running')).toBeVisible()
+  await expect(latest.getByText('Running', { exact: true })).toBeVisible()
   await expect(latest.getByText(/^(Succeeded|Failed)$/)).toBeVisible({ timeout: 10 * 60_000 })
-  await expect(latest.getByText('Succeeded')).toBeVisible()
+  await expect(latest.getByText('Succeeded', { exact: true })).toBeVisible()
   await expectNoAxeViolations(page)
 
   await page.getByRole('tab', { name: 'Spend' }).click()
@@ -134,7 +137,8 @@ test('a student asks, opens a cited section and asks a follow-up in the same cha
   await composer.fill(FOLLOW_UP)
   await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByText(FOLLOW_UP)).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Conversation' }).getByRole('listitem')).toHaveCount(4, { timeout: 90_000 })
+  // Direct children only: each answer's Sources list nests its own list items.
+  await expect(page.getByRole('list', { name: 'Conversation' }).locator(':scope > li')).toHaveCount(4, { timeout: 90_000 })
   await expect(page).toHaveURL(chatUrl)
   await expect(page.getByText('8 of 10 questions left today', { exact: false })).toBeVisible()
 })
