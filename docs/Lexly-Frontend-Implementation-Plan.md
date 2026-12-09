@@ -1,12 +1,13 @@
 # Lexly — Frontend Implementation Plan (lexly-webui)
 
-**Status:** Draft for review, revised 2026-11-02 (build order set by the feature backlog; Solo practice deferred; no grant screen)
-**Frontend repo:** https://github.com/LTHP1713/lexly-webui (last reviewed at `d5d52aa`, PR #7 UI refresh merged)
-**Backend state (2026-11-02):** Phases 0-4, 5a, 5b, 5c, 5d, 8a and the 8b PhonePe adapter (gateway off, not yet tested against PhonePe) are merged to `lexly-backend` `main`. Phase 5 (AI grading) is on hold. Solo practice (Phase 7) is deferred. 6a (C_ADMIN analytics) isn't built.
-**Frontend state:** F0-F3, F5b Done. F4, F5a and UR are merged to `master`; F4 and F5a become Done once their e2e suites are re-run against backend `main`. F5c is built on `feature/f5c-subject-notes`, not merged. F5d, F8a, F8b and F6a aren't started.
+**Status:** Draft for review, revised 2026-11-02 (build order set by the feature backlog; Solo practice deferred; no grant screen); state lines synced 2026-12-01
+**Frontend repo:** https://github.com/LTHP1713/lexly-webui (last reviewed at `0cb8c86`, 2026-12-01: PR #14 F5c review fixes merged)
+**Backend state (2026-11-02, unchanged on 2026-12-01 at `c83aebb`):** Phases 0-4, 5a, 5b, 5c, 5d, 8a and the 8b PhonePe adapter (gateway off, not yet tested against PhonePe) are merged to `lexly-backend` `main`. Phase 5 (AI grading) is on hold. Solo practice (Phase 7) is deferred. 6a (C_ADMIN analytics) isn't built.
+**Frontend state (2026-12-01):** F0-F5c (except F5, on hold) and UR Done. F4, F5a and F5c were closed out on 2026-12-01: their e2e specs pass against backend `main` (Feature 2; the new F5c spec and the F5a spec fixes are on branch `test/close-out-f4-f5a-f5c`). F5d, F8a, F8b and F6a aren't started. The step-by-step order is in `Lexly-Frontend-Delivery-Plan.md`.
+**AI service (2026-12-01):** `lexly-ai-service` `main` at `225699d` runs on OpenAI (PR #3) and adds bare-act layouts, Constitution articles and commentary chunking (PR #4). No API change for the webui; a re-index picks up the new chunking.
 **Based on:** `Lexly-TDD.md` v2 (frozen 2026-10-12, with addenda up to 2026-10-25) and `Lexly-Implementation-Plan.md`. Request/response shapes: `Lexly-API-Contract.md`. Section references like §7.3 point to the TDD; "Phase 3" points to the backend plan.
-**Contract copy:** this repo's `Lexly-API-Contract.md` was last refreshed from the backend's `docs/Lexly-API-Contract_backend.md` on 2026-10-26 (at `fbe14dd`), so it predates 5d, 8a and 8b. Refresh it before Feature 4 (§0). §12 rankings moved to P6a-2, §13 solo practice is deferred, and solo plans are superseded by §14.
-**Companion docs:** `Lexly-UI-Spec.md` (layout, states and copy per screen, written per phase; sections for F5b, F5c, F8a and F6a still need writing) and `Lexly-Frontend-Status-Report.md` (what is built).
+**Contract copy:** this repo's `Lexly-API-Contract.md` was re-copied from the backend's `docs/Lexly-API-Contract_backend.md` on 2026-12-01 (at `c83aebb`), so it now has §11d, §14 as built, the payments review and no grant endpoint. The master still has the inconsistencies listed in §0.6 item 8 (fix them there, then re-copy). §12 rankings moved to P6a-2, §13 solo practice is deferred, and solo plans are superseded by §14.
+**Companion docs:** `Lexly-Frontend-Delivery-Plan.md` (step-by-step build order, go-live needs and the visual polish list), `Lexly-UI-Spec.md` (layout, states and copy per screen, written per phase; F5d, F8a, F8b.1, F6a, E3 and E4 are stubs) and `Lexly-Frontend-Status-Report.md` (what is built).
 **Supersedes:** `Lexly-Frontend-Development-Master-Doc.md` §3. Its prompts target the old subscription / MCQ-practice design. Its §4 (security) and §5 (progress SOP) still apply and are summarised in §9 and §10 below.
 
 **Rule for every frontend phase:** a phase isn't done until `npm run build` (type-check + build), `npm run lint` and `npm test` pass, and its golden path has been exercised against a running `lexly-backend` with the matching backend phase applied. A frontend phase never ships before its backend phase; until then it can be built against MSW mocks of the contract.
@@ -31,7 +32,9 @@
 | Billing and library notes | Not built. Only `PLAN_REQUIRED` and `RATE_LIMITED` exist in `src/api/errors.ts`, and the audit screen has no billing actions. No `access` on the session user, no `/plans`, `/billing`, `/billing/return`, `/admin/billing` or library notes screens |
 | Pre-launch gaps | No analytics code anywhere. No CSP. No forgot-password or email verification endpoint or screen. No terms, privacy or refund pages. No backend Dockerfile or CI workflow. No plan has a price: `GET /billing/plans` is empty until a SUPERADMIN sets prices |
 
-**Contract copy drift.** `docs/Lexly-API-Contract.md` is at `fbe14dd`, and the diff against the master is 126 lines. §12a is the same in both copies. Re-copy before Feature 4. These gaps affect a screen:
+**Update 2026-12-01:** F5c merged on 2026-11-23 (PRs #12, #14) with its review done; its e2e spec and live run are still owed. The contract copy was re-copied on 2026-12-01, which closes the drift table below except the master's own inconsistencies (§0.6 item 8). Backend `main` is unchanged at `c83aebb`.
+
+**Contract copy drift (closed 2026-12-01 by the re-copy).** `docs/Lexly-API-Contract.md` was at `fbe14dd`, and the diff against the master was 126 lines. §12a is the same in both copies. These gaps affected a screen:
 
 | Gap in the copy | Screen | Feature |
 |---|---|---|
@@ -53,7 +56,7 @@
 | # | Feature | Screens or work | State | Backend dependency | Days | Done when |
 |---|---|---|---|---|---|---|
 | 1 | Merge 8b with the gateway off | Backend only | **Done** (PR #11) | Merged | 0.25 | With `lexly.billing.gateway` blank, checkout is `503` and the reconcile job does nothing |
-| 2 | Close out notes, grading and tutor | F5c: write `e2e/f5c-notes.spec.ts`, first live run, review, merge. Re-run the F4 spec on `master`. F5a: re-index and run its spec | **Built but unmerged** (F5c). F4 and F5a merged; F4 e2e passed, F5a e2e not run | 5c, 4 and 5a merged. The AI service's OpenAI code is merged (PR #3); the F5a run needs a re-index with an OpenAI key | 1-1.5 | PR #12 is reviewed and merged, and the F5c, F4 and F5a specs all pass against backend `main` |
+| 2 | Close out notes, grading and tutor | F5c: write `e2e/f5c-notes.spec.ts`, first live run. Re-run the F4 spec on `master`. F5a: re-index and run its spec | **Done 2026-12-01:** `e2e/f5c-notes.spec.ts` written and passing; F3, F4 and F5a specs pass against backend `main`; F5a "Done when" checked (quota, AI unavailable, re-index `409`, spend chart) | 5c, 4 and 5a merged. The AI service's OpenAI code is merged (PR #3); the F5a run needs a re-index with an OpenAI key | 1-1.5 | PR #12 is reviewed and merged, and the F5c, F4 and F5a specs all pass against backend `main` |
 | 3 | Remove Solo practice | Everything in the Practice row of §0.1, plus backend comments that say "Phase 7" | **Not started** | None | 0.5 | `/practice` is Not Found, no nav item or copy mentions practice, and nav tests and the F0 e2e are updated |
 | 4 | Library notes (F5d) | Refresh the contract copy; write the UI spec. S_STUDENT: list, category filter, search, view and download. SUPERADMIN: upload, edit, replace, delete. Reuses F5c parts, so it follows Feature 2 | **Not started** | 5d merged | 1.5-2 | A SUPERADMIN uploads a PDF under "Torts", an S_STUDENT finds it by category and opens it, and a C_STUDENT is refused |
 | 5 | Trial, plans and billing (F8a) | Write the UI spec. `src/api/billing.ts`, `access` in the session, access banner, `PlanGate` on tutor, Vocab, Maxims and library notes. `/plans`, `/billing`. `/admin/billing`: Plans, Subscriptions (revoke only), Payments review. Audit labels. Payments review marks flagged payments as refund due; the refund itself is done in PhonePe's dashboard. **No grant screen or student search** | **Not started** | 8a, 8b and grant removal merged | 3.5-4.5 | A trial shows its countdown; after it ends, gated screens show `PlanGate` while acts and case laws work; a pass bought in the trial shows "Starts {trial end}" and loses no trial days; a SUPERADMIN sets prices, revokes and resolves a flagged payment; a failed payment tells the student how a deducted amount is refunded |
@@ -221,6 +224,8 @@ Run these on staging with PhonePe on, at phone and desktop widths. Every journey
 | **C_PROFESSOR** | F3, F4 | Assessment drafts, publish checklist, remove, submissions grid, answer review with the PDF, draft/approve grades, grade history |
 | **C_STUDENT** | F3, F4 | Assessment list and detail, per-question upload/replace/submit, results |
 | **AI tutor** | F5a | `/tutor` for every role: conversations, cited answers, quota, unavailable and expired states |
+| **Vocab & Maxims** | F5b | `/vocab`, `/maxims` for every role; letter bar, search, source links |
+| **Subject notes** | F5c | `/professor/notes` (upload, edit, replace, delete), `/student/notes` (view, download), `/college/notes` (metadata, delete); sidebar / tab-bar split |
 | **Shell & homes** | UR | Black collapsible sidebar from 768 px, floating bottom tab bar below it, pastel placards; homes Overview / Overview / Teaching desk / My studies / Study hub |
 | **Shared parts** | F0–F4 | `ConfirmDialog`, `Toast`, `Field`, `RepeatableList`, `useUnsavedChangesGuard`, `DataTable`, `Pagination`, `ImportResultTable`, `FileDropzone`, `StatusBadge`, `DateTimeField`, `Deadline`, `NumberField`, `PdfViewer`, `errors.ts` catalogue; `apiClient.upload` (XHR with progress) and `download` (blob + filename) |
 | **Tests** | F0.6 | Vitest + Testing Library + MSW; Playwright e2e per phase with axe; CI on every PR |
@@ -439,12 +444,12 @@ Frontend phases mirror the backend phases. **F*n* starts once backend Phase *n*'
 | F1 | Identity, roles, SUPERADMIN & content admin | Phase 1 | L | **Done** 2026-10-14 |
 | F2 | College administration | Phase 2 | M | **Done** 2026-10-14 |
 | F3 | Assessments & answering | Phase 3 | L | **Done** 2026-10-16; F3.9 dropped |
-| F4 | Manual grading & student results | Phase 4 (merged) | M | Merged; Done after the e2e re-run against backend `main` |
+| F4 | Manual grading & student results | Phase 4 (merged) | M | **Done** (e2e on 2026-12-01 against backend `main` `c83aebb` (local Postgres, gateway off, AI service on OpenAI)) |
 | F5 | AI evaluation UI | Phase 5 | S | *On hold* with backend Phase 5 (2026-10-19) |
-| F5a | AI legal tutor | Phase 5a (merged) | M | Merged (PR #6); Done after a re-index and `e2e/f5a-tutor.spec.ts` pass |
+| F5a | AI legal tutor | Phase 5a (merged) | M | **Done** (re-index and e2e on 2026-12-01 against backend `main` `c83aebb` (local Postgres, gateway off, AI service on OpenAI)) |
 | UR | UI refresh | none | L | **Merged** (PR #7, 2026-10-22) |
 | F5b | Vocab & Maxims | Phase 5b (merged) | S | **Done** 2026-10-26 (e2e against backend `main`) |
-| F5c | Subject notes | Phase 5c (merged) | M | Built on `feature/f5c-subject-notes`; merge in Feature 2 |
+| F5c | Subject notes | Phase 5c (merged) | M | **Done** (`e2e/f5c-notes.spec.ts`, e2e on 2026-12-01 against backend `main` `c83aebb` (local Postgres, gateway off, AI service on OpenAI)) |
 | F8a | Trial, plans & billing | Phase 8a (merged) | M | Feature 5. Contract §14 LIVE |
 | F6a | C_ADMIN analytics (Sync) | Phase 6a | M | Feature 7. Contract §12a PROPOSED; ship after the backend merges |
 | F6a-2 | Rankings & statistics | Phase 6a-2 | M | Feature 17, optional (contract §12) |
@@ -460,8 +465,8 @@ Don't reopen the roadmap: Phase 5 is on hold, the tutor came first, Phase 6 is s
 ### F0–F4, F5, F5a, UR
 
 Done or merged. The task tables are kept in the progress file and in git history (this plan up to the 2026-10-16 revision); they aren't repeated here. Two follow-ups stay open:
-- **F4:** re-run `e2e/f4-grading.spec.ts` against backend `main` and mark it Done.
-- **F5a:** re-index on the live backend, run `e2e/f5a-tutor.spec.ts`, and mark it Done.
+- ~~**F4:** re-run `e2e/f4-grading.spec.ts` against backend `main` and mark it Done.~~ Done 2026-12-01.
+- ~~**F5a:** re-index on the live backend, run `e2e/f5a-tutor.spec.ts`, and mark it Done.~~ Done 2026-12-01.
 
 F5 (AI evaluation UI) keeps its tasks F5.1–F5.6 for when backend Phase 5 resumes: AI Evaluate button, polling, AI suggestion block with flag chips, failure + retry, grid statuses, tests.
 
@@ -562,7 +567,7 @@ The old F6.3 "C_ADMIN overview" is replaced by F6a.
 
 ### F5d — Library notes
 
-Backend Phase 5d (TDD §7.12a, contract §11d). S_STUDENTs get a Library notes screen: category filter (from `GET /library-notes/categories`), search, PDF inline view and DOCX/PPTX download. The SUPERADMIN gets an upload/edit/replace/delete screen. Gated by `PlanGate` like Vocab and Maxims (F8a). Reuses `NoteCard`, `NoteDialogs` and `checkNoteFile()` from F5c.
+Backend Phase 5d (TDD §7.12a, contract §11d, LIVE since 2026-10-28; gated by `PLAN_REQUIRED` since 8a). S_STUDENTs get a Library notes screen: category filter (from `GET /library-notes/categories`), search, PDF inline view and DOCX/PPTX download. The SUPERADMIN gets an upload/edit/replace/delete screen. Gated by `PlanGate` like Vocab and Maxims (F8a). Reuses `NoteCard`, `NoteDialogs` and `checkNoteFile()` from F5c.
 
 ---
 
@@ -594,7 +599,7 @@ The gateway is PhonePe, one-time passes only. This phase is split across the bac
 | F8b.2 | Accessibility | WCAG 2.2 AA pass on every screen; manual keyboard and screen-reader checks on the review screen, the answer cards, the grids and the analytics tables |
 | F8b.3 | Performance | Per-role chunks verified; ≤ 200 KB gzip for the initial S_STUDENT chunk (fonts included); Lighthouse on a mid-range phone profile |
 | F8b.4 | Dark theme | If D4 says yes: a token-level dark palette |
-| F8b.5 | Security | CSP (`default-src 'self'`, `connect-src` the API origin, `frame-src blob:` for `PdfViewer`, plus whatever the chosen gateway's widget needs, approved explicitly); dependency audit; no token, blob URL or personal data in logs; production CORS origin |
+| F8b.5 | Security | CSP (`default-src 'self'`, `connect-src` the API origin, `frame-src blob:` for `PdfViewer`, no gateway origin, since PhonePe is a redirect); dependency audit; no token, blob URL or personal data in logs; production CORS origin |
 | F8b.6 | Error monitoring | Optional, after approval (D9), with request bodies and id-bearing URLs redacted |
 | F8b.7 | E2E matrix | One Playwright journey per role, plus "wrong role opens URL → redirected" per area |
 
@@ -661,7 +666,7 @@ The gateway is PhonePe, one-time passes only. This phase is split across the bac
 
 ## 8. Immediate next steps
 
-Follow §0 from the top: merge F5c and re-run the F4 and F5a e2e suites, then remove Solo practice.
+Follow `Lexly-Frontend-Delivery-Plan.md` (2026-12-01) step by step. It turns §0's group A and B items into frontend steps and adds the go-live needs and a visual polish list. Feature 2 (close out F4, F5a, F5c) was done on 2026-12-01. Next: remove Solo practice (Step 2).
 
 ---
 
@@ -673,8 +678,8 @@ Follow §0 from the top: merge F5c and re-run the F4 and F5a e2e suites, then re
 4. Revoke object URLs (PDF views and saved downloads) as soon as they're no longer needed. Never cache answer or note files (`cache: 'no-store'`, no service worker).
 5. A 404 for another college's or professor's resource is shown as Not Found, never as "no access".
 6. Role checks, owner-only note actions and the plan gate in the UI are only for convenience; the server enforces access.
-7. No payment card data ever touches Lexly's UI; checkout (F8b) happens in the gateway's own widget.
-8. No new third-party script or network origin without approval; audit each new dependency. The gateway widget's origin is added only in F8b, once approved.
+7. No payment card data ever touches Lexly's UI; checkout (F8b) is a full-page redirect to PhonePe's hosted page, and the return page trusts only `GET /billing/payments/{id}`, never the query string.
+8. No new third-party script or network origin without approval; audit each new dependency. PhonePe needs no script or `connect-src` origin, because the browser only navigates to it.
 
 ---
 

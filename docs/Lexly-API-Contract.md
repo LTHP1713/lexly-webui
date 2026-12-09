@@ -99,7 +99,7 @@ Each endpoint below lists the roles that may call it. Other roles get `403 FORBI
 | `SECTION_NUMBER_ALREADY_EXISTS` | 409 | LIVE | Section number taken within the act |
 | `BULK_IMPORT_REJECTED` | 422 | REMOVED (P0) | Old all-or-nothing bulk import; replaced by per-row outcomes (§5.5) |
 | `INTERNAL_ERROR` | 500 | LIVE | Unhandled |
-| `RATE_LIMITED` | 429 | PROPOSED (P8) | Redis limiter rejected the call (login, uploads, AI) |
+| `RATE_LIMITED` | 429 | LIVE for checkout; PROPOSED (P8) elsewhere | Redis limiter rejected the call (checkout; later login, uploads, AI) |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | LIVE (P1) | `mustChangePassword` is set and the endpoint isn't allowed (§1.6) |
 | `COLLEGE_INACTIVE` | 403 | LIVE (P1) | Login/refresh for a user whose college is deactivated, after a correct password |
 | `COLLEGE_CODE_ALREADY_EXISTS` | 409 | ADDED, LIVE (P1) | College code taken |
@@ -114,9 +114,9 @@ Each endpoint below lists the roles that may call it. Other roles get `403 FORBI
 | `INVALID_MARKS` | 400 | LIVE (P4) | Marks < 0, > max, or not a multiple of 0.5 |
 | `GRADE_PUBLISHED` | 409 | LIVE (P4) | Changing a published grade |
 | `AI_EVALUATION_NOT_ALLOWED` | 409 | PROPOSED (P5) | AI evaluate before the PDF was downloaded, on a published grade, or while one is running (also used for a solo attempt while another is evaluating) |
-| `PLAN_REQUIRED` | 402 | PROPOSED (P8a) | S_STUDENT without trial or plan calling a gated endpoint (§14.1): tutor, Vocab & Maxims, later solo |
-| `PAYMENTS_UNAVAILABLE` | 503 | PROPOSED (P8a) | Checkout while no gateway adapter is configured (§14.2) |
-| `PLAN_NOT_AVAILABLE` | 409 | PROPOSED (P8a) | Checkout on an inactive or unpriced plan, or auto-renew where the plan doesn't offer it |
+| `PLAN_REQUIRED` | 402 | LIVE (P8a) | S_STUDENT without trial or plan calling a gated endpoint (§14.1): tutor, Vocab & Maxims, library notes, later solo |
+| `PAYMENTS_UNAVAILABLE` | 503 | LIVE (P8a) | Checkout while no gateway adapter is configured (§14.2) |
+| `PLAN_NOT_AVAILABLE` | 409 | LIVE (P8a) | Checkout on an inactive or unpriced plan, or auto-renew where the plan doesn't offer it |
 | `SYNC_IN_PROGRESS` | 409 | PROPOSED (P6a) | Starting an analytics sync while the college's last one is still running (§12a.6) |
 | `SYNC_COOLDOWN` | 429 | PROPOSED (P6a) | Starting an analytics sync within 15 minutes of the last one that didn't fail (§12a.6) |
 | `QUOTA_EXCEEDED` | 429 | PROPOSED (P5a, P7) | P5a: today's 10 tutor questions are used (§11a.2). P7: 60 solo generations already used this month |
@@ -1396,6 +1396,46 @@ No body. Starts a background sync of the caller's college as of now. `202 Analyt
 
 ---
 
+## 11d. Library notes — LIVE (P5d)
+
+Design: TDD §7.12a. Every response is `Cache-Control: no-store`. File rules, limits and error messages are those of §11c; downloads use the same `inline` (PDF) / `attachment` (DOCX, PPTX) rule.
+
+**`LibraryNote`**
+```json
+{ "id": "…", "category": "Constitutional Law", "title": "Preamble — quick revision", "description": null,
+  "file": { "originalFilename": "preamble.pdf", "contentType": "application/pdf", "sizeBytes": 183204 },
+  "uploadedBy": { "id": "…", "fullName": "Platform Admin" },
+  "createdAt": "…", "updatedAt": "…" }
+```
+`uploadedBy` is `null` once that account was removed.
+
+### 11d.1 SUPERADMIN
+
+| Method & path | Body | Success |
+|---|---|---|
+| `GET /superadmin/library-notes?category=&q=&page=&size=` | — | `200 PagedResponse<LibraryNote>`, newest first; `category` matches exactly, ignoring case; `q` matches title/description |
+| `POST /superadmin/library-notes` | multipart: `file`, `category` (1–100), `title` (1–200), `description` (≤ 2,000, optional) | `201 LibraryNote` |
+| `PUT /superadmin/library-notes/{id}` | `{ "category", "title", "description" }` | `200 LibraryNote` |
+| `PUT /superadmin/library-notes/{id}/file` | multipart `file` | `200 LibraryNote` (old file deleted after commit) |
+| `DELETE /superadmin/library-notes/{id}` | — | `204` |
+| `GET /superadmin/library-notes/{id}/file` | — | the file |
+
+Missing or invalid fields → `400 VALIDATION_ERROR`; a missing or bad `file` → `400 INVALID_FILE`; an unknown id → `404`. Text fields are trimmed and a blank `description` is stored as `null`.
+
+### 11d.2 S_STUDENT
+
+| Method & path | Success |
+|---|---|
+| `GET /library-notes?category=&q=&page=&size=` | `200 PagedResponse<LibraryNote>` |
+| `GET /library-notes/categories` | `200 string[]`, the categories in use, A–Z |
+| `GET /library-notes/{id}/file` | the file |
+
+Every other role gets `403`. Not gated by `402 PLAN_REQUIRED` yet; Phase 8a will add that.
+
+Audit: `NOTE_UPLOADED`, `NOTE_REPLACED`, `NOTE_DELETED` (entity `LIBRARY_NOTE`, no college; details hold the category and file name).
+
+---
+
 ## 12. Rankings & statistics — PROPOSED, moved to P6a-2 (2026-10-25)
 
 Every response here carries `generatedAt` (results are cached for up to 5 minutes).
@@ -1460,7 +1500,9 @@ Roles: C_ADMIN (own college) and SUPERADMIN.
 
 ---
 
-## 13. Solo practice — PROPOSED (P7)
+## 13. Solo practice — DEFERRED 2026-11-02 (was P7)
+
+**Out of scope: not built and not planned.** Kept for if it returns (Deferred Items §1a).
 
 Role: `S_STUDENT`. Every endpoint except `GET /solo/usage` and `GET /solo/subjects` needs entitlement (trial or plan, §14.1), else `402 PLAN_REQUIRED`. **2026-10-25:** `solo_plans` and the manual-plan endpoints in §13.7 are superseded by billing (§14). `plan` in `GET /solo/usage` will become the §14.1 `access` object when Phase 7 is built.
 
@@ -1581,13 +1623,13 @@ Errors: `402 PLAN_REQUIRED`, `429 QUOTA_EXCEEDED` (the message includes the rese
 
 ---
 
-## 14. Trial & billing — PROPOSED (P8a; gateway adapter P8b)
+## 14. Trial & billing — LIVE (P8a; gateway adapter P8b)
 
 Design: TDD §7.13–7.14. All responses are `no-store`. Amounts are integer **paise** with `currency: "INR"`.
 
 ### 14.1 Entitlement and the `PLAN_REQUIRED` gate
-- **S_STUDENT** entitlement: `accessUntil = max(trialEndsAt, paidUntil)`. It travels in the access token, and `/auth/refresh` rebuilds it from the DB. After a payment or a grant, the client calls refresh.
-- **Gated** while `accessUntil` ≤ now (`402 PLAN_REQUIRED`, `"Your trial has ended. Choose a plan to continue."`): `/tutor/**`, `/vocab`, `/maxims`, and later `/solo/**` and the other-laws endpoints. **Never gated:** acts, sections, case laws, `/auth/**`, `/users/me`, `/billing/**`. Other roles are never gated.
+- **S_STUDENT** entitlement: `accessUntil = max(trialEndsAt, paidUntil)`. It travels in the access token (epoch seconds, `0` when there is neither), and `/auth/refresh` rebuilds it from the DB. After a payment or a grant, the client calls refresh. The gate matches the decoded path.
+- **Gated** while `accessUntil` ≤ now (`402 PLAN_REQUIRED`, `"Your trial has ended. Choose a plan to continue."`): `/tutor/**`, `/vocab`, `/maxims`, `/library-notes/**`. **Never gated:** acts, sections, case laws, `/auth/**`, `/users/me`, `/billing/**`. Other roles are never gated.
 - A revoke takes effect within the access-token TTL (15 min).
 
 `GET /users/me` gains (P8a):
@@ -1603,8 +1645,9 @@ Design: TDD §7.13–7.14. All responses are `no-store`. Amounts are integer **p
 | `GET /billing/plans` | — | `200 [BillingPlan]`, active plans only, by period |
 | `GET /billing/me` | — | `200 { access, subscription: Subscription \| null }` |
 | `GET /billing/payments?page=&size=` | — | `200 PagedResponse<Payment>`, newest first |
-| `POST /billing/checkout` | `{ "planCode": "QUARTERLY", "autoRenew": false }` | P8b: `201 { paymentId, gateway, checkout: { … gateway-specific … } }`. **P8a: always `503 PAYMENTS_UNAVAILABLE`** |
-| `POST /billing/subscriptions/{id}/cancel` | — | `200 Subscription` (`cancelAtPeriodEnd: true`); own `AUTO_RENEW` only, else `404` |
+| `GET /billing/payments/{id}` | — | `200 Payment`; another student's or an unknown id is `404` |
+| `POST /billing/checkout` | `{ "planCode": "QUARTERLY", "autoRenew": false }` | `201 { paymentId, gateway, checkout: { … gateway-specific … } }`; with PhonePe `checkout` is `{ redirectUrl }`. `503 PAYMENTS_UNAVAILABLE` with no gateway configured |
+| `POST /billing/subscriptions/{id}/cancel` | — | `200 Subscription` (`cancelAtPeriodEnd: true`); own `AUTO_RENEW` only, else `404`; `503 PAYMENTS_UNAVAILABLE` (nothing changes) if the gateway can't cancel the mandate |
 
 ```json
 // BillingPlan
@@ -1617,21 +1660,33 @@ Design: TDD §7.13–7.14. All responses are `no-store`. Amounts are integer **p
 { "id": "…", "plan": { "code": "…", "name": "…" }, "amountPaise": 49900, "currency": "INR",
   "status": "PAID", "createdAt": "…", "paidAt": "…" }
 ```
-- `plan` is `null` for a `MANUAL` grant.
-- Buying a pass while one is active extends from the current `paidUntil`.
-- Errors: `409 PLAN_NOT_AVAILABLE` (inactive or unpriced plan, or `autoRenew` where it isn't available), `503 PAYMENTS_UNAVAILABLE`, `400`.
+- `plan` is `null` only on an older `MANUAL` row (grants were removed on 2026-11-02).
+- A pass starts when current access ends: after the trial if one is running, and from the current `paidUntil` if one is later.
+- Errors: `409 PLAN_NOT_AVAILABLE` (inactive or unpriced plan, or `autoRenew` where it isn't available), `429 RATE_LIMITED` (over `lexly.billing.checkouts-per-hour`, 10; no `Retry-After` header yet), `403` (the token says S_STUDENT but the account was converted), `503 PAYMENTS_UNAVAILABLE`, `400`.
+- `autoRenewAvailable` is `true` only if the plan allows it **and** the active gateway can run it. It is `false` with PhonePe.
 
 **Client flow (P8b):**
 1. List the plans.
 2. Call `POST /billing/checkout`.
-3. Open the gateway widget.
-4. Poll `GET /billing/me` until `access.status` is `PAID`.
+3. Open the gateway page (PhonePe: redirect to `checkout.redirectUrl`; it returns to `/billing/return?paymentId=…`).
+4. Poll `GET /billing/payments/{id}` until `status` is `PAID` or `FAILED`. Don't poll `access.status`: a student renewing early is already `PAID`. A payment can stay `PENDING` for several minutes if its webhook is lost, because the reconcile job checks after 5 minutes.
 5. Call `/auth/refresh`.
 
-The webhook is the source of truth, never the client callback.
+Only the gateway decides a payment, never the client callback.
+
+**As built (P8a).** The gateway is PhonePe (adapter in P8b); until it is configured every checkout is `503`. Details beyond the proposal:
+- `POST /billing/checkout` validates the body first (`400` for a blank `planCode`), then checks the gateway (`503`), the rate limit (`429`) and the plan (`409`). A student can have several `PENDING` payments; only the gateway's word completes one.
+- `GET /billing/me` returns the ACTIVE subscription running now that ends latest, otherwise the next one to start (such as a pass waiting for the trial to end), or `null`. `access.status` is `PAID` while `paidUntil` is in the future, otherwise `TRIAL` while `trialEndsAt` is, otherwise `EXPIRED`.
+- A new subscription from a payment starts at `max(now, trialEndsAt, paidUntil)` and lasts the plan's months (UTC calendar months). Revoking one moves any queued pass up, but never to before the trial's end.
+- `PUT /superadmin/billing/plans/{code}`: the code is case-insensitive; `pricePaise` must be at least 100 (PhonePe's minimum) when given; activating without a price is `400`; an unknown code is `404`.
+- Revoking a subscription that is not ACTIVE is a no-op that returns it.
+- `GET /superadmin/billing/subscriptions`: `status` is `ACTIVE`, `CANCELLED` or `EXPIRED` (any case), otherwise `400`; `q` matches the student's name or email.
+- Converting an S_STUDENT to a C_STUDENT clears `trialEndsAt`/`paidUntil` and ends every subscription.
 
 ### 14.3 `POST /billing/webhooks/{gateway}` — public, signed
-Called only by the gateway. The adapter verifies the signature (`401` if it fails). If there's no adapter for `{gateway}` → `404`. Each event is processed once per `(gateway, eventId)`, and a duplicate gets `200` with no effect. No payment details are logged or stored beyond ids, amounts and statuses.
+Called only by the gateway. The adapter verifies the signature (`401` if it fails). If there's no adapter for `{gateway}` → `404`. A body over 64 KB is `400`. If the adapter can't check the payment right now → `503`, so the gateway delivers again. Each event is processed once per `(gateway, eventId)`, and a duplicate gets `200` with no effect. A success naming an unknown payment gets `404` and is not recorded, so the gateway's retry can apply it; a success after a failure still activates the payment. A success with the wrong amount activates nothing: the payment becomes `FAILED` and is flagged for review. No payment details are logged or stored beyond ids, amounts and statuses.
+
+**PhonePe (P8b):** the `Authorization` header is `SHA256(username:password)`, identical on every delivery, so a webhook only triggers a lookup: the outcome comes from the order status API. A job also asks about `PENDING` payments every 5 minutes, using the same event ids; any over 72 hours old become `FAILED`. A completed refund flags the payment `REFUNDED` and leaves access alone. Any other authentic delivery gets `200` and is ignored.
 
 ### 14.4 SUPERADMIN
 
@@ -1640,10 +1695,13 @@ Called only by the gateway. The adapter verifies the signature (`401` if it fail
 | `GET /superadmin/billing/plans` | — | `200 [BillingPlan + active]`, all plans |
 | `PUT /superadmin/billing/plans/{code}` | `{ "name", "pricePaise", "active", "autoRenewAvailable" }` | `200`; activating needs `pricePaise > 0` (`400`) |
 | `GET /superadmin/billing/subscriptions?q=&status=&page=&size=` | — | `200 PagedResponse<{ user: { id, fullName, email }, subscription }>` |
-| `POST /superadmin/billing/users/{userId}/grants` | `{ "endsAt": "2027-01-31T18:29:59Z" }` | `201 Subscription` (`source: MANUAL`); the user must be an S_STUDENT, else `404`; `endsAt` must be in the future |
+| `GET /superadmin/billing/payments?q=&status=&needsReview=&page=&size=` | — | `200 PagedResponse<{ user: { id, fullName, email } or null, payment: Payment, gateway, gatewayOrderId, reviewReason, reviewResolvedAt }>`; `status` is `PENDING`, `PAID` or `FAILED` (any case), else `400`; `needsReview=true` lists flagged, unresolved payments; `user` is `null` once removed; `q` matches name or email and leaves those out |
+| `POST /superadmin/billing/payments/{id}/resolve` | — | `200` the same row with `reviewResolvedAt` set; idempotent; a payment with no flag is `400`, unknown `404` |
 | `POST /superadmin/billing/subscriptions/{id}/revoke` | — | `200 Subscription` (`CANCELLED`, access recalculated; for `AUTO_RENEW` it's also cancelled at the gateway) |
 
-Audit: `BILLING_PLAN_UPDATED`, `BILLING_GRANTED`, `BILLING_REVOKED`, `PAYMENT_SUCCEEDED`, `SUBSCRIPTION_CANCELLED`.
+`reviewReason`: `AMOUNT_MISMATCH` (nothing activated), `PAYER_NOT_ELIGIBLE` (converted or removed; refund by hand), `REFUNDED` (decide whether to revoke).
+
+Audit: `BILLING_PLAN_UPDATED`, `BILLING_REVOKED`, `PAYMENT_SUCCEEDED`, `PAYMENT_REVIEW_FLAGGED`, `PAYMENT_REVIEW_RESOLVED`, `SUBSCRIPTION_CANCELLED`.
 
 ---
 
@@ -1691,3 +1749,7 @@ The `isFree` field and the `PRO_REQUIRED` error no longer exist anywhere.
 | 2026-10-25 | P5b implemented: §11b is LIVE as proposed |
 | 2026-10-25 | P5c implemented: §11c is LIVE; the multipart ceiling is 21 MB. Clarified: the declared content type must match the file, the full list of `INVALID_FILE` messages, no page limit for notes, upload field errors, `404` for an unmapped `subjectId` filter (professor) and an empty page for another college's (student), metadata edits aren't audited; `SUBJECT_IN_USE` and §8.4 count notes |
 | 2026-10-26 | P6a proposal changed (TDD §15): no nightly snapshot and no `POST /superadmin/analytics/snapshots`; the C_ADMIN syncs their college with `GET/POST /college/analytics/sync` (§12a.5–12a.6, 15-minute cooldown). `asOf` is now a timestamp. `SNAPSHOT_RUNNING` replaced by `SYNC_IN_PROGRESS` (409) and `SYNC_COOLDOWN` (429). SUPERADMIN and C_PROFESSOR have no analytics access |
+| 2026-10-28 | P5d implemented: §11d library notes is LIVE (SUPERADMIN uploads, S_STUDENTs read; migration V23). Clarified: `category` matches case-insensitively and a new category reuses the spelling of an existing one |
+| 2026-10-28 | P8a implemented: §14 is LIVE (migration V24); gateway decided as PhonePe (adapter P8b, checkout still `503`). Library notes are gated by `PLAN_REQUIRED`. Clarified: see "As built" in §14 |
+| 2026-11-02 | P8b: PhonePe adapter for one-time passes (§14.3), migration V25. Added `GET /billing/payments/{id}`, `GET /superadmin/billing/payments`, `POST /superadmin/billing/payments/{id}/resolve`. `RATE_LIMITED` is live on checkout. The client polls the payment, not `access.status`. Minimum price 100 paise; grants within 10 years; `autoRenewAvailable` reflects the gateway. Corrected the order of checkout's checks |
+| 2026-11-02 | Solo practice (§13) deferred, out of scope. `POST /superadmin/billing/users/{userId}/grants` removed: students buy their plans. A pass bought during the trial starts when the trial ends, and `GET /billing/me` then shows it as `subscription` |
