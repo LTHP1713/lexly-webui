@@ -79,6 +79,16 @@ export function reviewReasonLong(reason: string): string {
 export const REFUND_LINE =
   'Payments are final: there are no refunds, and access ends exactly when the period ends. If money is taken from your account but the payment fails, it is refunded in full.';
 
+/** A failed or unconfirmed payment (UI spec F8b.1): the one case where money comes back. */
+export const FAILED_REFUND_LINE = 'If money was taken from your account, it is refunded in full.';
+
+/**
+ * `403` on checkout or a payment: the token still says S_STUDENT, but the account was converted to
+ * a college student meanwhile (contract §14.2). The next sign-in gives it the college role.
+ */
+export const CONVERTED_ACCOUNT =
+  "This account now belongs to a college, so plans don't apply to it. Please sign out and sign in again.";
+
 /** What a plan unlocks; the rest of Lexly stays free (contract §14.1). */
 export const PRO_FEATURES = ['The AI tutor, 10 questions a day', 'Vocab: legal terms A to Z', 'Maxims: legal principles A to Z'];
 export const FREE_FEATURES = 'Bare acts, case laws and library notes stay free.';

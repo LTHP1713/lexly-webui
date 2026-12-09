@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { checkout, formatPaise, formatPeriod, getPlans, passQueuedAfterTrial, type BillingPlan } from '@/api/billing';
@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/QueryStates';
 import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { formatDate, formatInstant } from '@/lib/format';
 import { queryKeys } from '@/lib/queryClient';
-import { expiredSentence, FREE_FEATURES, passStartsAt, PRO_FEATURES, REFUND_LINE } from './billingFormat';
+import { CONVERTED_ACCOUNT, expiredSentence, FREE_FEATURES, passStartsAt, PRO_FEATURES, REFUND_LINE } from './billingFormat';
 import styles from './Billing.module.css';
 import ui from '@/components/ui.module.css';
 
@@ -36,9 +36,10 @@ function startsLine(student: StudentAccess | null): string {
 }
 
 /**
- * `/plans` (UI spec F8a.5), S_STUDENT: the plans on sale as one-time passes. **Buy** starts a
- * checkout; with no gateway configured that is `503 PAYMENTS_UNAVAILABLE`, shown on click. Opening
- * the gateway's page and the return page are Step 5 (F8b.1). No auto-renew (owner, 2026-12-09).
+ * `/plans` (UI spec F8a.5, F8b.1), S_STUDENT: the plans on sale as one-time passes. **Buy** starts a
+ * checkout and opens PhonePe's page in this tab; PhonePe sends the student back to
+ * `/billing/return?paymentId=` (`PaymentReturnPage`). With no gateway configured Buy is
+ * `503 PAYMENTS_UNAVAILABLE`, shown on click. No auto-renew (owner, 2026-12-09).
  */
 export function PlansPage() {
   const queryClient = useQueryClient();
@@ -47,6 +48,15 @@ export function PlansPage() {
   const [buying, setBuying] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const problemRef = useRef<HTMLParagraphElement>(null);
+
+  // Back from PhonePe, the browser may restore this page as it was left, Buy disabled: re-enable it.
+  useEffect(() => {
+    function restored(event: PageTransitionEvent) {
+      if (event.persisted) setBuying(null);
+    }
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, []);
 
   function showProblem(text: string) {
     setProblem(text);
@@ -61,7 +71,8 @@ export function PlansPage() {
     try {
       const result = await checkout(plan.code);
       const url = typeof result.checkout.redirectUrl === 'string' ? result.checkout.redirectUrl : '';
-      // Only ever an https page: the gateway's (PhonePe's) own checkout.
+      // Only ever an https page: the gateway's (PhonePe's) own checkout. Buy stays disabled while
+      // the browser leaves, so a second click can't start a second payment.
       if (url.startsWith('https://')) {
         window.location.assign(url);
         return;
@@ -69,10 +80,11 @@ export function PlansPage() {
       showProblem(NO_PAGE);
     } catch (err) {
       if (hasCode(err, 'PLAN_NOT_AVAILABLE')) void queryClient.invalidateQueries({ queryKey: queryKeys.billing.plans });
-      showProblem(hasCode(err, 'RATE_LIMITED') ? RATE_LIMITED : errorMessage(err));
-    } finally {
-      setBuying(null);
+      showProblem(
+        hasCode(err, 'RATE_LIMITED') ? RATE_LIMITED : hasCode(err, 'FORBIDDEN') ? CONVERTED_ACCOUNT : errorMessage(err),
+      );
     }
+    setBuying(null);
   }
 
   return (

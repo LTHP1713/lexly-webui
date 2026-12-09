@@ -80,3 +80,71 @@
   color: var(--lx-muted);
   font-size: 0.85rem;
 }
+
+/* Payment return page (UI spec F8b.1). */
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  max-width: 36rem;
+  padding: 1.5rem;
+  border: 1px solid var(--lx-border);
+  border-radius: var(--lx-radius);
+  background: var(--lx-card);
+  box-shadow: var(--lx-shadow);
+}
+
+.resultIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--lx-sky);
+  color: var(--lx-sky-ink);
+}
+
+.resultPaid .resultIcon {
+  background: var(--lx-mint);
+  color: var(--lx-mint-ink);
+}
+
+.resultFailed .resultIcon {
+  background: var(--lx-danger-soft);
+  color: var(--lx-danger-ink);
+}
+
+.resultTitle {
+  margin: 0;
+}
+
+.resultTitle:focus {
+  outline: none;
+}
+
+.resultTitle:focus-visible {
+  outline: 2px solid var(--lx-gold);
+  outline-offset: 4px;
+}
+
+.resultBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.resultBody p {
+  margin: 0;
+}
+
+.resultFact {
+  font-weight: 700;
+}
+
+.resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

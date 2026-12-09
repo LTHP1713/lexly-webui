@@ -2,6 +2,39 @@
 
 ## Completed
 
+### 2026-12-09 — Step 5: review fixes on PR #19 (F8b.1)
+
+- **Status:** Done.
+- **What changed:**
+  - A `FAILED` payment is shown at once, but checks go on until the 15 minutes are up, because a success after a failure still activates it (contract §14.3); the copy says so and points to Plan & billing before paying again.
+  - A `401` while the session is still signed in no longer freezes the page on "Confirming".
+  - `aria-busy` was removed from the card, so the live region's updates are announced.
+  - Buy stays disabled while the browser leaves for PhonePe (no second checkout), and is enabled again on a back-forward-cache restore.
+  - The page is keyed on the payment id. "Payment not found" uses the danger colour.
+  - CLAUDE.md now notes that `e2e/` omits semicolons.
+- **Verified:** build, lint, billing tests 32/32, `e2e/f8b1-return.spec.ts` 3/3 against the local backend.
+
+### 2026-12-09 — Step 5: F8b.1 checkout and payment return page (Feature 6)
+
+**Status:** Done. Branch `feature/f8b1-checkout`. Built against backend `main` `0f6abd2` with the gateway **off**, so the redirect is tested on mocks and the return page on payments seeded in the local Postgres. The real round trip through PhonePe is E2.
+
+- **UI spec F8b.1** written: Buy's same-tab redirect and error copy (F8b.1.1), and the return page's states, polling and support line (F8b.1.2).
+- **Buy:** the `https://`-only redirect was already in F8a. A `403` (account converted to a college student) now says "This account now belongs to a college, so plans don't apply to it. Please sign out and sign in again."
+- **`/billing/return?paymentId=`** (`PaymentReturnPage`, `usePaymentPoll`), S_STUDENT area:
+  - Polls `GET /billing/payments/{id}`: at once, then 2, 2, 3, 5, 5, 10 s, then every 15 s. It never polls `access.status` and never trusts the query string beyond the id.
+  - After a minute it says the student can leave. After 15 minutes it stops and offers **Check again**.
+  - A failed check is retried with a "Still trying" line. A `404` or a malformed id (nothing fetched) shows "Payment not found"; a `403` shows the converted copy.
+  - On `PAID` it calls `refreshAccess()` and invalidates the billing cache, then says until when the plan runs, or that a pass bought in the trial waits for the trial to end. If the refresh fails it still shows the payment as received.
+  - On `FAILED`: "No plan was added. If money was taken from your account, it is refunded in full." and **Back to plans**.
+  - Focus moves to the `<h1>` when an outcome replaces "Confirming".
+- **Support address:** new build setting `VITE_SUPPORT_EMAIL` (`src/config/support.ts`, `.env.example`). The owner hasn't given one, so while it is unset the line is left out rather than showing a placeholder. It must be set before E2.
+- **Session across the redirect:** the return page is a full page load. The session comes back through the `SameSite=Lax` refresh cookie; a signed-out student is sent to login and back to the same URL.
+- **Verified:**
+  - `npm run build` passes; `npm run lint` shows only the older warning; full `vitest` run, 371 passing.
+  - New `src/pages/billing/paymentReturn.test.tsx` (16 tests): `PAID` with the refresh, queued pass, refresh failure, `FAILED` with and without the support address, long `PENDING` then stop and Check again, network failure, `404`, malformed id, signed-out return through login, role guard, `403`, plus Buy's redirect, non-https refusal, `429` and `403`.
+  - New `e2e/f8b1-return.spec.ts` 3/3 against the local backend (local Postgres confirmed through `pg_stat_activity`, gateway off). A seeded `PENDING` payment shows "Confirming" after a full page load, turns `PAID` when the row is updated, and Vocab opens without Check again. `FAILED` and an unknown id show their states. Axe is clean.
+  - Re-run: F8a (6/6) and F0 e2e.
+
 ### 2026-12-09 — Step 4: review fixes on PR #18 (F8a)
 
 - **Status:** Done.

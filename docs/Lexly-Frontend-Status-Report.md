@@ -24,7 +24,7 @@
 | F5c | Subject notes | **Done** 2026-12-01: `e2e/f5c-notes.spec.ts` written, passes against backend `main` |
 | F5d | Library notes | **Done** 2026-12-09: `/library-notes` (S_STUDENT, free) and `/admin/library-notes`; e2e passes against backend `main` |
 | F8a | Trial, plans & billing | **Done** 2026-12-09: access banner, `PlanGate` on the tutor, Vocab and Maxims, `/plans`, `/billing`, `/admin/billing` (plans, subscriptions, payments review); no auto-renew; e2e passes against backend `main` with the gateway off |
-| F8b | Checkout & hardening | Not started (backend adapter merged, gateway off) |
+| F8b | Checkout & hardening | F8b.1 **built** 2026-12-09 against mocks and a seeded local backend: Buy redirects to PhonePe, `/billing/return` polls the payment and refreshes access. The real gateway test is E2. F8b.2–F8b.7 not started |
 | F6a | C_ADMIN analytics (Sync) | Not started (backend not built; contract §12a PROPOSED) |
 | F6a-2, F6b | Rankings; AI analysis | Optional after launch |
 | F7 | Solo practice | **Deferred** 2026-11-02; the `/practice` placeholder was removed on 2026-12-09 (Step 2) |

@@ -12,7 +12,7 @@ Live tracker for the work in hand. The steps come from `Lexly-Frontend-Delivery-
 
 ## Now
 
-**Current step:** Step 4 done, PR open (branch `feature/f8a-billing`). **Next:** Step 5 (checkout and return page). Proposal 9 is done in the backend (PR #13, merged to `main` at `4254c49`).
+**Current step:** Step 5 done (branch `feature/f8b1-checkout`). **Next:** Step 8 (CSP and dependency audit), then Step 11 (visual polish).
 
 | Task | Status | Notes |
 |---|---|---|
@@ -22,7 +22,7 @@ Live tracker for the work in hand. The steps come from `Lexly-Frontend-Delivery-
 | Owner: decide §0.6 proposal 9 (timed-out payments) | Done 2026-12-09 | Accepted: flag them for review |
 | Backend: `TIMED_OUT` review reason (proposal 9) | Done 2026-12-09 | `lexly-backend` PR #13 merged (`4254c49`): V26, reconcile job flags and audits, contract §14.4. Contract re-copied to `docs/Lexly-API-Contract.md` |
 | Owner: approve the rest of plan §0 and its proposals | Blocked | Owner review |
-| Owner: support address for refunds and contact | Blocked | Owner; Step 5 uses a placeholder until then |
+| Owner: support address for refunds and contact | Blocked | Owner. Step 5 reads it from `VITE_SUPPORT_EMAIL`; the line is left out while unset. Must be set before E2 |
 
 ---
 
@@ -67,8 +67,8 @@ Step numbers are IDs and keep their meaning in the delivery plan; this is the or
 | 1 | Close out F4, F5a, F5c (Feature 2) | Done 2026-12-01 | `test/close-out-f4-f5a-f5c`, PR #15 merged | |
 | 2 | Remove Solo practice (Feature 3) | Done 2026-12-09 | `chore/remove-solo-practice`, PR #16 merged | Order 1 |
 | 3 | Library notes, F5d (Feature 4) | Done 2026-12-09 | `feature/f5d-library-notes`, PR #17 merged | Order 2. Free for S_STUDENT (backend PR #14 merged) |
-| 4 | Trial, plans and billing, F8a (Feature 5) | Done 2026-12-09 | `feature/f8a-billing` | Order 3. PR open. No auto-renew. `TIMED_OUT` label. DB seed helper `e2e/db.ts` |
-| 5 | Checkout and return page, F8b.1 (Feature 6) | Not started | — | Order 4. Against mocks; support address placeholder |
+| 4 | Trial, plans and billing, F8a (Feature 5) | Done 2026-12-09 | `feature/f8a-billing`, PR #18 merged | Order 3. No auto-renew. `TIMED_OUT` label. DB seed helper `e2e/db.ts` |
+| 5 | Checkout and return page, F8b.1 (Feature 6) | Done 2026-12-09 | `feature/f8b1-checkout` | Order 4. Mocks plus a seeded local backend; support address from `VITE_SUPPORT_EMAIL` |
 | 6 | C_ADMIN analytics, F6a (Feature 7) | Not started | — | Order 7. Waits for backend 6a or an agreed §12a |
 | 7 | Rate-limit copy (Feature 8) | Not started | — | Order 7. Waits for backend |
 | 8 | CSP and dependency audit (Feature 12) | Not started | — | Order 5 |
@@ -86,6 +86,16 @@ Step numbers are IDs and keep their meaning in the delivery plan; this is the or
 ## Current step checklist
 
 Copy the next step's tasks here when it starts, and tick them as you go.
+
+### Step 5 — Checkout and return page (F8b.1)
+
+- [x] UI spec F8b.1 written (Buy's redirect and errors, the return page's states and polling) (2026-12-09)
+- [x] Buy: same-tab redirect to an `https://` `redirectUrl` (was already in F8a); `403` converted-account copy added; `409`, `429`, `503` copy checked (2026-12-09)
+- [x] `/billing/return?paymentId=`: `usePaymentPoll` (back-off 2 s → 15 s, "you can leave" after a minute, stops after 15 min with Check again; `404`/malformed → not found; `403` → converted), `refreshAccess()` and billing cache invalidation on `PAID`, refund line on `FAILED` (2026-12-09)
+- [x] Support address as the build setting `VITE_SUPPORT_EMAIL` (left out while unset) (2026-12-09)
+- [x] MSW tests: `PAID` (with refresh), queued pass, refresh failure, `FAILED` with and without the support address, long `PENDING` then Check again, network failure, `404`, malformed id, signed-out return through login, role guard, `403`; Buy redirect, non-https, `429`, `403` (2026-12-09)
+- [x] `e2e/f8b1-return.spec.ts` 3/3 against the local backend (seeded payments); F8a and F0 e2e re-run (2026-12-09)
+- [x] Commit and open a PR (2026-12-09)
 
 ### Step 4 — Trial, plans and billing (F8a)
 
@@ -154,6 +164,8 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 
 Newest first, one line each.
 
+- 2026-12-09: Step 5 Done; F8b.1 return page built, 371 unit tests, F8b.1 e2e 3/3, F8a 6/6, F0 pass against the local backend (gateway off, seeded payments).
+- 2026-12-09: Step 4 Done; PR #18 merged (`a7ecf75`).
 - 2026-12-09: Step 3 Done; F5d built, library notes free (backend PR #14), F5d e2e 6/6, F0 4/4, F5c 6/6. Backend restarted on `main` `0f6abd2` (V26 applied locally).
 - 2026-12-09: Step 2 Done; `/practice` removed and Not Found, F0 e2e 4/4 (2 skipped as before).
 - 2026-12-09: Proposal 9 accepted and merged in the backend (PR #13, `TIMED_OUT`, V26); contract re-copied.
