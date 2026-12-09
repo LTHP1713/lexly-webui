@@ -147,7 +147,7 @@ One list, frontend-facing, including the polish items from section 5 (marked **P
 | 4 | Remove Solo practice (Step 2) | Build | Dev | Yes | Done 2026-12-09 |
 | 5 | Library notes F5d (Step 3) | Build | Dev | Yes | Done 2026-12-09 |
 | 6 | Trial, plans, billing F8a (Step 4) | Build | Dev | Yes | Done 2026-12-09 |
-| 7 | Checkout and return page (Step 5) | Build | Dev | Yes | Not started |
+| 7 | Checkout and return page (Step 5) | Build | Dev | Yes | Done 2026-12-09 (support address is a build setting, unset until the owner gives it) |
 | 8 | C_ADMIN analytics F6a (Step 6) | Build | Dev (backend first) | Yes (Feature 7) | Not started |
 | 9 | Rate-limit copy (Step 7) | Build | Dev | Yes | Waits for backend |
 | 10 | CSP and dependency audit (Step 8) | Build | Dev | Yes | Not started |

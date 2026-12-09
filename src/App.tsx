@@ -83,6 +83,9 @@ const AdminLibraryNotesPage = lazy(() =>
 );
 const PlansPage = lazy(() => import('@/pages/billing/PlansPage').then((m) => ({ default: m.PlansPage })));
 const BillingPage = lazy(() => import('@/pages/billing/BillingPage').then((m) => ({ default: m.BillingPage })));
+const PaymentReturnPage = lazy(() =>
+  import('@/pages/billing/PaymentReturnPage').then((m) => ({ default: m.PaymentReturnPage })),
+);
 const AdminBillingPage = lazy(() =>
   import('@/pages/admin/billing/AdminBillingPage').then((m) => ({ default: m.AdminBillingPage })),
 );
@@ -156,6 +159,7 @@ function App() {
               <Route path="/library-notes" element={<LibraryNotesPage />} />
               <Route path="/plans" element={<PlansPage />} />
               <Route path="/billing" element={<BillingPage />} />
+              <Route path="/billing/return" element={<PaymentReturnPage />} />
             </Route>
 
             {/* SUPERADMIN */}

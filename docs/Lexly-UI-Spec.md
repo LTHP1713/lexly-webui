@@ -185,7 +185,7 @@ These are the only roles. Backend P1 remapped the old `ADMIN` to `SUPERADMIN` an
 | F6a | C_ADMIN analytics (Sync) | Not yet | — |
 | F6a-2 | Rankings & statistics | Not yet | — |
 | F7 | Solo AI practice | **Deferred 2026-11-02**, won't be written | — |
-| F8b | Gateway checkout & hardening | Not yet | — |
+| F8b | Gateway checkout & hardening | **F8b.1 written** (rest not yet) | Buy's redirect and Buy errors, payment return page (F8b.1) |
 | UR | UI refresh | **Written** | Visual language (UR.1), Shell (UR.2), Role homes (UR.3), Screens (UR.4) |
 
 F0.2, F0.4–F0.7, F1.3, F1.11, F2.1, F2.9, F3.10 and F4.7 have no screens of their own.
@@ -1560,7 +1560,7 @@ Shown **in place of** a gated screen's content, below its eyebrow and `<h1>` (th
 | `RATE_LIMITED` (429) | "You've started too many payments in the last hour. Please try again later." |
 | Other | The §0.6 message |
 
-A `201` opens `checkout.redirectUrl` only if it is an `https://` URL (F8b.1 adds the return page); anything else: "The payment page couldn't be opened. Please try again."
+A `201` opens `checkout.redirectUrl` only if it is an `https://` URL (F8b.1); anything else: "The payment page couldn't be opened. Please try again."
 
 **Empty:** "Plans aren't on sale yet. Check back soon." **Loading / error:** skeletons; `ErrorState` with Try again.
 
@@ -1607,6 +1607,42 @@ Breadcrumb Administration / Billing; eyebrow "Super admin"; H1 **Billing**; intr
 
 ---
 
+## F8b.1 — Checkout and payment return
+
+Contract: §14.2 (client flow, P8b). The gateway is PhonePe, one-time passes only. Checkout is a **full-page redirect** to PhonePe's hosted page (no widget, no card data in Lexly), which sends the student back to `/billing/return?paymentId={id}`. Only the gateway decides a payment: the return page trusts `GET /billing/payments/{id}`, never the query string beyond the id, and never `access.status` (a student renewing early is already `PAID`). Built against mocks; the real test is E2.
+
+### F8b.1.1 Buy
+
+On **Buy** (F8a.5), `POST /billing/checkout { planCode, autoRenew: false }`. A `201` whose `checkout.redirectUrl` is an `https://` URL replaces the page with it (`location.assign`, same tab, so the back button returns to Plans); anything else is "The payment page couldn't be opened. Please try again." The session survives the round trip: the access token is lost with the page, and the return page's load restores it from the refresh cookie (`SameSite=Lax`, sent on the return navigation and on the app's own calls).
+
+| Code | Text |
+|---|---|
+| `PAYMENTS_UNAVAILABLE` (503) | "Online payment isn't available yet. Please try again later." |
+| `PLAN_NOT_AVAILABLE` (409) | "This plan is no longer available. The plans have been refreshed." (plans refetched) |
+| `RATE_LIMITED` (429) | "You've started too many payments in the last hour. Please try again later." (no `Retry-After` yet; Step 7) |
+| `FORBIDDEN` (403, account converted to a college student) | "This account now belongs to a college, so plans don't apply to it. Please sign out and sign in again." |
+| Other | The §0.6 message |
+
+### F8b.1.2 Payment return — `/billing/return?paymentId=`
+
+S_STUDENT area (other roles are sent home; a signed-out visitor signs in and comes back to the same URL). Standard width; Profile stays highlighted. Eyebrow "Lexly Pro", then one card: a round icon, the `<h1>` (which names the state), and a polite live region with the body. The card is `aria-busy` while checking. When an outcome replaces "Confirming", focus moves to the `<h1>`.
+
+**Polling:** the first check at once, then after 2, 2, 3, 5, 5, 10 s and every 15 s after that. A failed check (network, 5xx) is retried on the same schedule with "We're having trouble reaching Lexly. Still trying…". After 15 minutes polling stops ("still being confirmed"). The backend's reconcile job asks PhonePe about a pending payment every 5 minutes, and fails it after 72 hours (flagged `TIMED_OUT` for the SUPERADMIN, F8a.7).
+
+| State | Icon | `<h1>` | Body | Actions |
+|---|---|---|---|---|
+| Checking, first minute | Clock, sky | Confirming your payment | "{plan} · {₹amount}" once known; "Waiting for PhonePe to confirm it. This usually takes a few seconds." | — |
+| Checking, after a minute | Clock, sky | Confirming your payment | "PhonePe hasn't confirmed it yet. This can take a few minutes. You can leave this page: your plan starts as soon as the payment is confirmed, and it shows in Plan & billing." | **Plan & billing** |
+| `PAID` | Check, mint | Payment received | "{plan} · {₹amount} · paid {instant}". Then "Updating your access…" while `refreshAccess()` runs (`/auth/refresh` + `/users/me`; the billing cache is invalidated), then "You have Lexly Pro until {instant}." or, for a pass bought in the trial, "Your free trial runs until {instant}. Your plan starts then and runs until {instant}." If the refresh fails: "Your plan is active, but this page couldn't update just now. If the tutor still looks locked, use Check again there." | **Open the tutor** (primary), **Plan & billing** |
+| `FAILED` | Alert, danger | Your payment didn't go through | "{plan} · {₹amount}"; "No plan was added. If money was taken from your account, it is refunded in full." Support line | **Back to plans** (primary), **Plan & billing** |
+| Still `PENDING` after 15 min | Clock, sky | Your payment is still being confirmed | "PhonePe hasn't confirmed it yet. Your plan starts as soon as it does, and it shows in Plan & billing. If money was taken from your account, it is refunded in full." Support line | **Check again** (polls afresh), **Plan & billing** |
+| `404`, or a missing or malformed id (nothing is fetched) | Alert, danger | Payment not found | "We couldn't find this payment. Your payments are listed in Plan & billing." | **Plan & billing** |
+| `403` (converted account) | Alert, danger | Plans don't apply to this account | The 403 sentence above | — |
+
+**Support line:** "Questions about a payment? Write to {address} with the date and amount." (a `mailto:` link). The address is the build setting `VITE_SUPPORT_EMAIL`; while the owner hasn't given one it is unset and the line is left out, never a made-up address. It must be set before E2.
+
+**URL:** only the payment id, which PhonePe puts there. No amount, plan or status.
+
 ## F5–F8 (not yet written)
 
 Each stub lists what the section must cover. Task IDs are the plan's.
@@ -1623,7 +1659,7 @@ Each stub lists what the section must cover. Task IDs are the plan's.
 
 **F7 — Solo AI practice**: deferred 2026-11-02 (contract §13). Not to be written; F0.1's placeholder was removed on 2026-12-09 (plan Feature 3).
 
-**F8b — Gateway checkout & hardening**: F8b.1 checkout as a **redirect** to PhonePe's `checkout.redirectUrl` (no widget) and `/billing/return?paymentId=` polling `GET /billing/payments/{id}`: confirming, paid, failed (with the refund line and support address), still pending after a lost webhook; `409`, `429` and `503` copy.
+**F8b — Gateway checkout & hardening**: F8b.1 written above (2026-12-09). Still to write: F8b.2 accessibility and F8b.3 performance notes, if they need screens.
 
 **E3 — Email verification and password reset** (no contract yet): verify-your-email notice, forgot password, reset password.
 
@@ -1658,4 +1694,5 @@ Each stub lists what the section must cover. Task IDs are the plan's.
 | 2026-12-01 | Stubs synced with the backend at `c83aebb`: F5d stub added; F8a stub without grants and with the payments review; F7 marked deferred; F8b is a redirect with a return page; E3 and E4 stubs added |
 | 2026-12-09 | Solo practice placeholder removed (plan Feature 3): F0.1, F0.3 nav, the S_STUDENT Tutor nav line and the Study hub tutor card no longer mention Practice; the `CONVERTED` note in F2 corrected (no solo data existed; conversion ends the plan) |
 | 2026-12-09 | F5d written against backend §11d (library notes free for S_STUDENT, owner 2026-12-09): S_STUDENT **Notes** tab in the slot Practice left, `/library-notes` with category chips and search, SUPERADMIN `/admin/library-notes` under Content (upload with category suggestions, edit, replace, delete), `LIBRARY_NOTE` audit summaries. No `PlanGate` |
+| 2026-12-09 | F8b.1 written against backend §14.2 (P8b, gateway off): Buy's same-tab redirect and its 403 copy, the `/billing/return` page (back-off polling, confirming, after a minute, paid with the access refresh, failed, stopped after 15 minutes with Check again, not found, converted), the `VITE_SUPPORT_EMAIL` support line |
 | 2026-12-09 | F8a written against backend §14 (no auto-renew, library notes free, owner 2026-12-09; `TIMED_OUT` reason): `access` in the session read from its dates, the access banner, `PlanGate` on the tutor (question kept), Vocab and Maxims, locked Study hub placards, `/plans` (one-time passes, 503 / 409 / 429 copy, refund line), `/billing`, SUPERADMIN `/admin/billing` (Plans in rupees, Subscriptions with Revoke, Payments with Needs review and Mark resolved), the Overview's Payments to review placard, billing audit summaries |
