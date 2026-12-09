@@ -57,16 +57,16 @@ test('a new solo student gets the student nav and is kept out of admin', async (
   await expect(page.getByRole('heading', { level: 1, name: 'Study hub' })).toBeVisible()
   await expect(page.getByText(/, E2E$/)).toBeVisible()
   // The phone tab bar (the sidebar adds the home item from 768px).
-  await expect(page.locator('nav[aria-label="Primary"]').last().getByRole('link', { includeHidden: true })).toHaveText(['Home', 'Bare Acts', 'Practice', 'Tutor', 'Profile'])
+  await expect(page.locator('nav[aria-label="Primary"]').last().getByRole('link', { includeHidden: true })).toHaveText(['Home', 'Bare Acts', 'Tutor', 'Profile'])
   await expectNoAxeViolations(page)
   await expectNoHorizontalScroll(page)
 
   await page.goto('/admin/caselaws')
   await expect(page).toHaveURL(/\/dashboard$/)
 
+  // Solo practice was removed (deferred 2026-11-02): its old address is Not Found.
   await page.goto('/practice')
-  await expect(page.getByText('Solo practice is coming soon')).toBeVisible()
-  await expectNoAxeViolations(page)
+  await expect(page.getByRole('heading', { level: 1, name: /not found/i })).toBeVisible()
 
   await page.goto('/profile')
   await page.getByRole('link', { name: 'Change password' }).click()

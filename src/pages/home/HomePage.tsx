@@ -154,7 +154,7 @@ export function HomePage() {
           id="home-tutor"
           before="Learn with the"
           pill="tutor"
-          text="Ask in plain words and get answers that cite the sections and case laws behind them. Solo practice is coming soon."
+          text="Ask in plain words and get answers that cite the sections and case laws behind them."
           to="/tutor"
           label="Ask a question"
         />

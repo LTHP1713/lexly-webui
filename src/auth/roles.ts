@@ -60,7 +60,6 @@ const AREAS: { prefix: string; roles: readonly Role[] }[] = [
   { prefix: '/professor', roles: ['C_PROFESSOR'] },
   { prefix: '/student', roles: ['C_STUDENT'] },
   { prefix: '/dashboard', roles: ['S_STUDENT'] },
-  { prefix: '/practice', roles: ['S_STUDENT'] },
 ];
 
 function inArea(pathname: string, prefix: string) {
@@ -145,7 +144,6 @@ const NAV: Record<Role, NavItem[]> = {
   S_STUDENT: [
     { to: '/dashboard', label: 'Home', icon: HomeIcon, matches: ['/dashboard'] },
     { to: '/acts', label: 'Bare Acts', icon: BookIcon, matches: ['/acts', '/sections'] },
-    { to: '/practice', label: 'Practice', icon: ChecklistIcon, matches: ['/practice'] },
     TUTOR,
     { to: '/profile', label: 'Profile', icon: UserIcon, matches: ['/profile'] },
   ],

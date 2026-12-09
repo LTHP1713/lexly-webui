@@ -6,20 +6,56 @@ Live tracker for the work in hand. The steps come from `Lexly-Frontend-Delivery-
 
 **Status values:** Not started · In progress · Blocked · Done
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-09
 
 ---
 
 ## Now
 
-**Current step:** Step 1 done, PR open for review (branch `test/close-out-f4-f5a-f5c`). **Next:** Step 2.
+**Current step:** Step 2 done, PR open (branch `chore/remove-solo-practice`). **Next:** Step 3. Proposal 9 is done in the backend (PR #13, merged to `main` at `4254c49`).
 
 | Task | Status | Notes |
 |---|---|---|
-| Sync the docs with the backend and the go-live list | Done 2026-12-01 | In the Step 1 PR |
-| Commit `docs/sync-2026-12` and open a PR | Done 2026-12-01 | Folded into the Step 1 PR (branch `test/close-out-f4-f5a-f5c`) |
-| Owner: approve plan §0 and its proposals (§0.6) | Blocked | Owner review |
-| Owner: support address for refunds and contact | Blocked | Owner |
+| Sync the docs with the backend and the go-live list | Done 2026-12-01 | In the Step 1 PR (#15) |
+| Re-check the step order against the backend and the code | Done 2026-12-09 | New execution order below |
+| Owner: decide §0.6 proposals 5 and 7 | Done 2026-12-09 | See Decisions |
+| Owner: decide §0.6 proposal 9 (timed-out payments) | Done 2026-12-09 | Accepted: flag them for review |
+| Backend: `TIMED_OUT` review reason (proposal 9) | Done 2026-12-09 | `lexly-backend` PR #13 merged (`4254c49`): V26, reconcile job flags and audits, contract §14.4. Contract re-copied to `docs/Lexly-API-Contract.md` |
+| Owner: approve the rest of plan §0 and its proposals | Blocked | Owner review |
+| Owner: support address for refunds and contact | Blocked | Owner; Step 5 uses a placeholder until then |
+
+---
+
+## Execution order (checked 2026-12-09)
+
+Step numbers are IDs and keep their meaning in the delivery plan; this is the order to do them in. Checked against backend `main` (`c83aebb`; `4254c49` since PR #13) and webui `master` (`83f290b`).
+
+| Order | Step | Can start | Why here |
+|---|---|---|---|
+| 1 | 2 Remove Solo practice | Now | No dependencies. Frees the S_STUDENT tab slot for Step 3 |
+| 2 | 3 Library notes (F5d) | After Step 2 | Backend §11d is on `main`. Free for S_STUDENT (decision 2026-12-09), so no `PlanGate` here; needs a backend change, see Blockers |
+| 3 | 4 Trial, plans and billing (F8a) | After Step 3 | Backend §14 on `main`, `/users/me` returns `access`. No auto-renew UI (decision 2026-12-09). Its e2e needs a DB seed helper (below) |
+| 4 | 5 Checkout and return page (F8b.1) | After Step 4 | Uses Step 4's Buy and `refreshAccess()`. Support address is a placeholder until the owner gives it |
+| 5 | 8 CSP and dependency audit | After Step 5 | Independent of backend work; the `<meta>` CSP fallback and `npm audit` need nothing else. Host headers wait for E1 |
+| 6 | 11 Visual polish (P0–P9) | After Step 5 | After the billing screens exist, so they get the same pass. P10 waits for E4 and the landing-page decision |
+| 7 | 6 C_ADMIN analytics (F6a) | When backend 6a lands, or on mocks once §12a is agreed | Backend has no analytics code yet |
+| 7 | 7 Rate-limit copy | When backend Feature 8 lands | Only checkout raises `RATE_LIMITED` today, and nothing sends `Retry-After` |
+| 7 | 9 Delete my account | When the backend endpoint lands | No endpoint yet |
+| 7 | 10 `open-in-view` regression | When the backend branch exists | Not turned off anywhere in the backend yet |
+| 8 | E3, E4 screens, P10 | When unblocked (owner inputs, backend E3) | |
+| 9 | E1, then E2 and Step 12 | When hosting exists | Step 12's per-role e2e journeys can be written earlier; only the staging rehearsal needs E1 |
+
+**Hidden work found:** Step 4's e2e needs an expired trial and a paid state. The backend has no test clock (`lexly.trial.days` is a whole number of days) and the e2e helpers can't write to the database, so add a small seed helper in `e2e/` that writes to the **local** Postgres (`docker exec … psql`). Safe only with the Step 0 overrides (never Supabase). About 0.25 day.
+
+---
+
+## Decisions (owner, 2026-12-09)
+
+| Proposal | Decision | Effect |
+|---|---|---|
+| §0.6 proposal 7 and §11d.2 vs §14.1 | **Library notes are free for S_STUDENT for now** (not plan-gated) | Step 3 builds no `PlanGate` for `/library-notes`; Step 4 gates only `/tutor`, `/vocab`, `/maxims`. Backend still gates `/api/v1/library-notes` (`PlanRequiredFilter.GATED_PREFIXES`), so it needs a change, or students get `402` once the trial ends. The F8a "Done when" drops library notes. The free tab slot still goes to Library notes |
+| §0.6 proposal 5 | **Remove auto-renew** from F8a | No auto-renew choice on `/plans`, no **Cancel auto-renew** on `/billing`, no `cancelSubscription` call. The mapper still reads `kind: AUTO_RENEW` and `cancelAtPeriodEnd` without breaking. Moved to E6. Plan F8a.5–F8a.6 to be corrected |
+| §0.6 proposal 9 | **Accepted**: flag payments the reconcile job fails after 72 hours | Backend adds `reviewReason` `TIMED_OUT` (V26; 6a moves to V27). Step 4's Payments tab labels it ("No answer from PhonePe in 72 hours: check and refund if charged") and shows any other unknown reason by its raw name |
 
 ---
 
@@ -28,18 +64,18 @@ Live tracker for the work in hand. The steps come from `Lexly-Frontend-Delivery-
 | Step | Work | Status | Branch / PR | Notes |
 |---|---|---|---|---|
 | 0 | Test environment (local DB, gateway off, AI service on OpenAI, Chromium path) | Done 2026-12-01 | — | Backend on local Postgres, gateway off, UTC, AI on |
-| 1 | Close out F4, F5a, F5c (Feature 2) | Done 2026-12-01 | `test/close-out-f4-f5a-f5c` | PR open |
-| 2 | Remove Solo practice (Feature 3) | Not started | — | |
-| 3 | Library notes, F5d (Feature 4) | Not started | — | UI spec first |
-| 4 | Trial, plans and billing, F8a (Feature 5) | Not started | — | Decide §0.6 proposals 5 and 9 first |
-| 5 | Checkout and return page, F8b.1 (Feature 6) | Not started | — | Against mocks |
-| 6 | C_ADMIN analytics, F6a (Feature 7) | Not started | — | Waits for backend 6a or an agreed §12a |
-| 7 | Rate-limit copy (Feature 8) | Not started | — | Waits for backend |
-| 8 | CSP and dependency audit (Feature 12) | Not started | — | |
-| 9 | Delete my account (Feature 13) | Not started | — | Waits for backend |
-| 10 | e2e regression with `open-in-view` off (Feature 11) | Not started | — | Waits for backend |
-| 11 | Visual polish pass (P0–P12) | Not started | — | Screenshot review (P0) first |
-| 12 | One journey per role and a staging rehearsal | Not started | — | Needs E1 |
+| 1 | Close out F4, F5a, F5c (Feature 2) | Done 2026-12-01 | `test/close-out-f4-f5a-f5c`, PR #15 merged | |
+| 2 | Remove Solo practice (Feature 3) | Done 2026-12-09 | `chore/remove-solo-practice` | Order 1. PR open |
+| 3 | Library notes, F5d (Feature 4) | Not started | — | Order 2. UI spec first. Free for S_STUDENT; backend gate change needed |
+| 4 | Trial, plans and billing, F8a (Feature 5) | Not started | — | Order 3. No auto-renew. `TIMED_OUT` label. DB seed helper for e2e |
+| 5 | Checkout and return page, F8b.1 (Feature 6) | Not started | — | Order 4. Against mocks; support address placeholder |
+| 6 | C_ADMIN analytics, F6a (Feature 7) | Not started | — | Order 7. Waits for backend 6a or an agreed §12a |
+| 7 | Rate-limit copy (Feature 8) | Not started | — | Order 7. Waits for backend |
+| 8 | CSP and dependency audit (Feature 12) | Not started | — | Order 5 |
+| 9 | Delete my account (Feature 13) | Not started | — | Order 7. Waits for backend |
+| 10 | e2e regression with `open-in-view` off (Feature 11) | Not started | — | Order 7. Waits for backend |
+| 11 | Visual polish pass (P0–P12) | Not started | — | Order 6. Screenshot review (P0) first |
+| 12 | One journey per role and a staging rehearsal | Not started | — | Order 9. Needs E1 for the rehearsal |
 | E1 | Hosting and HTTPS staging | Blocked | — | Owner: provider, domain, D6 |
 | E2 | PhonePe live | Blocked | — | E1 and PhonePe onboarding |
 | E3 | Email verification and password reset screens | Blocked | — | Email provider and backend endpoints |
@@ -50,6 +86,15 @@ Live tracker for the work in hand. The steps come from `Lexly-Frontend-Delivery-
 ## Current step checklist
 
 Copy the next step's tasks here when it starts, and tick them as you go.
+
+### Step 2 — Remove Solo practice
+
+- [x] Delete `src/pages/PracticePage.tsx` and the `/practice` route (2026-12-09)
+- [x] Remove the Practice nav item and the `/practice` area from `roles.ts`; update `roles.test.ts` (2026-12-09)
+- [x] Remove the Study hub "coming soon" line; correct the `CONVERTED` note in `UsersImportPage.tsx` (2026-12-09)
+- [x] Update `e2e/f0-session.spec.ts` (`/practice` is Not Found) and the UI spec F0.1, F0.3 and later mentions (2026-12-09)
+- [x] Build, lint, unit tests, F0 e2e against the local backend (2026-12-09)
+- [x] Commit and open a PR (2026-12-09)
 
 ### Step 0 — Test environment
 
@@ -80,6 +125,8 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 | 2026-11-02 | Support address for refunds | Owner |
 | 2026-12-01 | Public landing page at `/` (new screen) | Owner decision |
 | 2026-12-01 | Backend contract inconsistencies (plan §0.6 item 8) | Backend repo |
+| 2026-12-09 | Ungate library notes: remove `/api/v1/library-notes` from `PlanRequiredFilter.GATED_PREFIXES` and fix contract §11d.2/§14.1 to match | Backend repo (before Step 3's e2e checks an expired student) |
+| 2026-12-09 | Delivery plan and implementation plan still list auto-renew (F8a.5–F8a.6), gated library notes and the old step order | Docs follow-up |
 
 ---
 
@@ -87,6 +134,9 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 
 Newest first, one line each.
 
+- 2026-12-09: Step 2 Done; `/practice` removed and Not Found, F0 e2e 4/4 (2 skipped as before).
+- 2026-12-09: Proposal 9 accepted and merged in the backend (PR #13, `TIMED_OUT`, V26); contract re-copied.
+- 2026-12-09: Step order re-checked against backend `main`; new execution order. Owner: library notes free for S_STUDENT, auto-renew removed from F8a; proposal 9 open.
 - 2026-12-01: Step 1 Done; F5c spec written, F3/F4/F5c/F5a e2e pass against backend `main`; F5a Done-when checked.
 - 2026-12-01: Step 0 Done; backend restarted on local Postgres with the gateway off, checkout 503 and local writes verified.
 - 2026-12-01: Step 0 started; docker services and AI service (OpenAI) confirmed; backend still on Supabase, restart pending.

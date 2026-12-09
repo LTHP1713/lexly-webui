@@ -169,7 +169,7 @@ These are the only roles. Backend P1 remapped the old `ADMIN` to `SUPERADMIN` an
 
 | Phase | Theme | Status in this spec | Screens (plan task) |
 |---|---|---|---|
-| F0 | Clean-up & foundations | **Written** | Solo practice placeholder (F0.1), Home (F0.1), Navigation and NotFound (F0.3) |
+| F0 | Clean-up & foundations | **Written** | MCQ practice removed and the Solo practice placeholder removed too (F0.1), Home (F0.1), Navigation and NotFound (F0.3) |
 | F1 | Identity, roles, SUPERADMIN & content admin | **Written** | Login (F1.1), Change password (F1.2), Role areas (F1.4), Profile (F1.5), Colleges (F1.6), Acts & sections admin (F1.7), Case-law linking (F1.8), Bulk import (F1.9), Audit log (F1.10) |
 | F2 | College administration | **Written** | Users list and detail (F2.2), Add/edit user (F2.3), Reset password (F2.4), Remove user (F2.5), Import users (F2.6), Subjects (F2.7), Read-only subjects (F2.8) |
 | F3 | Assessments & answering | **Written** | Professor list (F3.1), Draft editor (F3.2), Publish (F3.3), Delete/remove (F3.4), Student list (F3.5), Student assessment (F3.6), Upload (F3.7), Assessment detail and submissions grid (F3.8). F3.9 dropped (A9) |
@@ -194,35 +194,22 @@ F0.2, F0.4–F0.7, F1.3, F1.11, F2.1, F2.9, F3.10 and F4.7 have no screens of th
 
 ### F0.1 Remove MCQ practice
 
-Nothing in `/practice/**` survives TDD v2 (contract §15). `/practice` stays as the S_STUDENT entry point and becomes Solo practice in F7.
+Nothing in `/practice/**` survives TDD v2 (contract §15). The MCQ screens, the Home `PracticeProgress` card, its `practiceStats` flag, DTOs and mocks were deleted in F0.
 
-| Where | Change |
-|---|---|
-| `/practice` (`PracticePage.tsx`) | Becomes the "Solo practice — coming soon" placeholder below |
-| Bottom tab bar | Unchanged for S_STUDENT: Home · Bare Acts · Practice · Profile |
-| Home quick actions | **Practice** stays; its description changes from "Practice MCQs" to "Solo practice, coming soon" |
-| Home `PracticeProgress` card | Deleted, with the `practiceStats` flag, its DTOs and its mocks |
-
-**Solo practice placeholder** (`SimplePage` style, reading column):
-- H1 "Practice"
-- Panel title: "Solo practice is coming soon"
-- Text: "You'll get exam-style questions on the subjects you choose, upload your handwritten answers and get marks and feedback on each attempt."
-- Text: "Until then, keep reading:" + **Browse Bare Acts** (primary) · **Study Case Laws**
+**Solo practice placeholder removed (2026-12-09, plan Feature 3).** F0 kept `/practice` as a "Solo practice is coming soon" placeholder for F7. Solo practice was deferred on 2026-11-02, so the page, its route, the S_STUDENT **Practice** nav item and every "coming soon" mention are gone. `/practice` now shows Not Found (F0.3). The tab-bar slot it held goes to Library notes in F5d.
 
 ### F0.1 Home (S_STUDENT, `/dashboard`)
 
-**Purpose:** starting point for reading: search, then jump into Acts, Case Laws or Practice.
+**Purpose:** starting point for reading: search, then jump into Acts or Case Laws.
 
 | Region | Desktop | Phone |
 |---|---|---|
 | Hero | Date, greeting with `firstName` (`GET /users/me`), "What do you want to learn today?", Universal Search | Same, stacked |
-| Quick actions | Three cards in a row: Bare Acts, Case Laws, Practice | Three cards stacked |
+| Quick actions | Cards in a row: Bare Acts, Case Laws | Cards stacked |
 
 The Bare-Act Progress and Continue Learning cards depend on endpoints that aren't in TDD v2. Per decision D3 they are **hidden** (not rendered at all) while their flag is off, instead of showing "not tracked yet". The code stays so they can come back after F8. Universal Search keeps its client-side fan-out (`unifiedSearch` off).
 
 States: the greeting falls back to "Hi!" while `/users/me` loads or fails; Home never shows an error for it. Search has its own states (unchanged).
-
-F7.8 adds a Practice card where Practice Progress used to be.
 
 ### F0.3 Navigation and NotFound
 
@@ -230,11 +217,11 @@ F7.8 adds a Practice card where Practice Progress used to be.
 
 | Role | Nav items (plan §3.2) | Shown from |
 |---|---|---|
-| `SUPERADMIN` | Colleges · Content · Solo · Audit · Library | F0: Content · Library. F1: + Colleges, Audit. F7: + Solo |
+| `SUPERADMIN` | Colleges · Content · Audit · Library | F0: Content · Library. F1: + Colleges, Audit |
 | `C_ADMIN` | Users · Subjects · Statistics · Audit · Library | F1: Audit · Library. F2: + Users, Subjects. F6: + Statistics |
 | `C_PROFESSOR` | Assessments · Rankings · Library | F1: Library. F3: + Assessments. F6: + Rankings |
 | `C_STUDENT` | Assessments · Library | F1: Library. F3: + Assessments |
-| `S_STUDENT` | Home · Bare Acts · Practice · Profile | F0 (as today) |
+| `S_STUDENT` | Home · Bare Acts · Tutor · Profile | F0. F5a: + Tutor. Practice removed 2026-12-09 |
 
 A nav item is never shown before its screens exist.
 
@@ -341,7 +328,7 @@ Other paths → under their field. `RATE_LIMITED` → form banner.
 
 | Role | Home in F1 |
 |---|---|
-| `SUPERADMIN` | `/admin` hub: three link cards — **Colleges** ("Add colleges and their admins"), **Content** ("Acts, sections, case laws and imports"), **Audit log** ("Who did what, last 30 days"). F7 adds **Solo practice** |
+| `SUPERADMIN` | `/admin` hub: three link cards — **Colleges** ("Add colleges and their admins"), **Content** ("Acts, sections, case laws and imports"), **Audit log** ("Who did what, last 30 days") |
 | `C_ADMIN` | `/college` placeholder: "{college.name} ({college.code})" and "User and subject management is coming soon." F6.3 replaces it with the overview |
 | `C_PROFESSOR` | `/professor` placeholder: "Assessments are coming soon. Meanwhile, the Library is open to you." + **Open the Library** |
 | `C_STUDENT` | `/student` placeholder: "Your assessments will appear here. Meanwhile, the Library is open to you." + **Open the Library** |
@@ -713,7 +700,7 @@ Professors only: a **Subjects** card listing the subjects they're assigned to (f
 **Results** (`ImportResultTable`)
 - Summary: "{created} created · {converted} converted · {rejected} rejected · {failed} failed, out of {total}." Converted appears for students only.
 - **Row** shows the spreadsheet row number (`index` as returned; the header is row 1). **Key** is headed "Roll no" / "Employee ID" (`key`, "—" when blank).
-- `CREATED` and `CONVERTED` rows link to the user's detail. A `CONVERTED` row also says: "Their personal Lexly account was converted to a student account here. Their solo practice data was deleted, and their password is now their roll no."
+- `CREATED` and `CONVERTED` rows link to the user's detail. A `CONVERTED` row also says: "Their personal Lexly account was converted to a student account here. Any plan they bought has ended, and their password is now their roll no." (Corrected 2026-12-09: Solo practice never shipped, so there was no data to delete; conversion ends the student's subscriptions, TDD §7.13.)
 - When rejected + failed > 0: "Fix these rows in your file and import it again. Rows already created this time will come back as rejected (ID already used); that's expected."
 - All created or converted: summary in the success colour, toast "{n} users imported."
 
@@ -1121,7 +1108,7 @@ Contract: §11a (TDD §10a). Every role may use the tutor. The browser calls onl
 | Item | Behaviour |
 |---|---|
 | Routes | `/tutor` (a new chat) and `/tutor/:conversationId` for every role, wide, a lazy chunk. `/admin/tutor` (SUPERADMIN, wide) |
-| Nav | A **Tutor** item (chat-bubble icon) for every role: SUPERADMIN Colleges · Content · Audit · **Tutor** · Library (its `matches` include `/admin/tutor`); C_ADMIN Users · Subjects · Audit · **Tutor** · Library; C_PROFESSOR and C_STUDENT Assessments · **Tutor** · Library; S_STUDENT Home · Bare Acts · Practice · **Tutor** · Profile |
+| Nav | A **Tutor** item (chat-bubble icon) for every role: SUPERADMIN Colleges · Content · Audit · **Tutor** · Library (its `matches` include `/admin/tutor`); C_ADMIN Users · Subjects · Audit · **Tutor** · Library; C_PROFESSOR and C_STUDENT Assessments · **Tutor** · Library; S_STUDENT Home · Bare Acts · **Tutor** · Profile (Practice removed 2026-12-09) |
 | `/admin` hub | A **Tutor** card: "Re-index the tutor and see AI spend" |
 | Data refresh | Tutor responses are `no-store`. Sending a question updates the open conversation and the quota from the `POST` response and refetches the conversation list. Sign-out clears the cache |
 | URL | Only the conversation id, the admin `?tab=` and the spend filters. Never question or answer text |
@@ -1270,7 +1257,7 @@ Each home: top row of a hero card (≈ 40 %) and a "placards" group of three til
 | C_ADMIN · `/college` · **Overview** (context line: college name) | People at your college: students + professors, with a split bar of the two (`/college/users?role=` totals; the C_ADMIN endpoints give no admin count, so admins aren't shown) → All users | Students → `/college/users` · Professors → `/college/users?role=professors` · Subjects (`/college/subjects` length) → `/college/subjects` | Recent activity (`GET /audit`, last 7 days, 5 rows: action, by, details summary, when) → Audit log | "Add a whole **batch** at once" → Import users |
 | C_PROFESSOR · `/professor` · **Teaching desk** | Grading progress: published of submitted, a bar per open/closed assessment (published vs to grade) from `/professor/assessments` `counts` | Answers to grade (sum of `pendingEvaluation`) → the first assessment with answers to grade · Open assessments (`PUBLISHED`) → `/professor/assessments?status=PUBLISHED` · Next due (soonest future `dueAt`) → that assessment | Your assessments (code chip, title + subject, due, submitted, to grade, status), 5 newest → `/professor/assessments` | "Set the next **problem**" → New assessment |
 | C_STUDENT · `/student` · **My studies** | Due next: the soonest open assessment, subject and professor, "Due in …", answer progress bar → Continue answering | Open assessments (`OPEN` + `PARTIALLY_SUBMITTED`) → `/student/assessments` · Results published (assessments with `resultsPublished` > 0) → the list filtered · Tutor questions left today (`/tutor/quota`) → `/tutor` | Assessments (code chip, title + subject, due, answers submitted of questions, state badge), 5 by due date → `/student/assessments` | "Stuck on a **section**? Ask the tutor" → `/tutor` |
-| S_STUDENT · `/dashboard` · **Study hub** | "Find any section or case law": the universal search and 3 act shortcuts | Bare acts (`/acts` length) → `/acts` · Case laws (`/caselaws` total) → `/caselaws` · Tutor questions left today → `/tutor` | Bare acts (code chip, name, year), 5 → `/acts` | "Learn with the **tutor**" → `/tutor` (mentions solo practice is coming soon) |
+| S_STUDENT · `/dashboard` · **Study hub** | "Find any section or case law": the universal search and 3 act shortcuts | Bare acts (`/acts` length) → `/acts` · Case laws (`/caselaws` total) → `/caselaws` · Tutor questions left today → `/tutor` | Bare acts (code chip, name, year), 5 → `/acts` | "Learn with the **tutor**" → `/tutor` |
 
 Empty states: no colleges / users / assessments → the table shows the existing empty copy with its primary action; a placard with 0 still shows 0.
 
@@ -1457,7 +1444,7 @@ Each stub lists what the section must cover. Task IDs are the plan's.
 
 **F6a-2 — Rankings & statistics** (contract §12): F6.1 ranking table · F6.2 subject picker per role · F6.3 per student · F6.4 freshness from `generatedAt`.
 
-**F7 — Solo AI practice**: deferred 2026-11-02 (contract §13). Not to be written; F0.1's placeholder is removed by plan Feature 3.
+**F7 — Solo AI practice**: deferred 2026-11-02 (contract §13). Not to be written; F0.1's placeholder was removed on 2026-12-09 (plan Feature 3).
 
 **F8b — Gateway checkout & hardening**: F8b.1 checkout as a **redirect** to PhonePe's `checkout.redirectUrl` (no widget) and `/billing/return?paymentId=` polling `GET /billing/payments/{id}`: confirming, paid, failed (with the refund line and support address), still pending after a lost webhook; `409`, `429` and `503` copy.
 
@@ -1492,3 +1479,4 @@ Each stub lists what the section must cover. Task IDs are the plan's.
 | 2026-10-20 | UR (UI refresh) written from the approved design mock: new tokens and type (Manrope for the interface, the serif for legal text), the sidebar shell with a collapsed rail and a floating phone tab bar, the five role homes from existing endpoints (Overview, Overview, Teaching desk, My studies, Study hub), restyle rules for the other screens. Tutor failure copy split (AI_UNAVAILABLE vs maybe answered); spend tab server validation shown as bad filters |
 | 2026-10-26 | F5b written against backend Phase 5b (contract §11b LIVE): `/vocab` and `/maxims` for every role, the Library sub-nav, the S_STUDENT Study hub placard and Vocab ⇄ Maxims switch, the letter bar (`#` bucket, roving focus, sideways scroll on phones), combined search and letter filters, count line, empty and error states. F5c written against backend Phase 5c (contract §11c LIVE): the sidebar / tab-bar split (D11) with the Notes items, the shared `NoteCard`, view (PDF) vs download (Word, PowerPoint), client file checks and copy, professor notes (upload, edit, replace, delete, owner-only), student notes, college notes (metadata and delete only), the subject delete and detail changes, `NOTE_*` audit summaries. `INVALID_FILE` copy for notes and `PLAN_REQUIRED` in §0.6. The F6/F8 stubs replaced by F8a, F6a (Sync), F6a-2 and F8b |
 | 2026-12-01 | Stubs synced with the backend at `c83aebb`: F5d stub added; F8a stub without grants and with the payments review; F7 marked deferred; F8b is a redirect with a return page; E3 and E4 stubs added |
+| 2026-12-09 | Solo practice placeholder removed (plan Feature 3): F0.1, F0.3 nav, the S_STUDENT Tutor nav line and the Study hub tutor card no longer mention Practice; the `CONVERTED` note in F2 corrected (no solo data existed; conversion ends the plan) |

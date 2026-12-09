@@ -40,7 +40,7 @@ describe('canOpen', () => {
 
 describe('navFor', () => {
   it('keeps S_STUDENT’s existing tabs and gives other roles the Library', () => {
-    expect(navFor('S_STUDENT').map((i) => i.label)).toEqual(['Home', 'Bare Acts', 'Practice', 'Tutor', 'Profile']);
+    expect(navFor('S_STUDENT').map((i) => i.label)).toEqual(['Home', 'Bare Acts', 'Tutor', 'Profile']);
     for (const role of ROLES.filter((r) => r !== 'S_STUDENT')) {
       expect(navFor(role).map((i) => i.label)).toContain('Library');
     }
@@ -101,7 +101,7 @@ describe('sidebarFor', () => {
       'Tutor',
       'Library',
     ]);
-    expect(sidebarFor('S_STUDENT').map((i) => i.label)).toEqual(['Study hub', 'Bare Acts', 'Practice', 'Tutor', 'Profile']);
+    expect(sidebarFor('S_STUDENT').map((i) => i.label)).toEqual(['Study hub', 'Bare Acts', 'Tutor', 'Profile']);
     expect(sidebarFor(null).map((i) => i.label)).toEqual(['Library']);
     for (const role of ROLES) for (const item of sidebarFor(role)) expect(canOpen(role, item.to)).toBe(true);
   });
