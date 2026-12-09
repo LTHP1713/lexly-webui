@@ -39,7 +39,7 @@
 
 **Status:** Merged to `master` on 2026-11-23 (PR #12, then PR #14 with the review fixes, `c3205fa`). Built and
 unit/component-tested against MSW; **not yet exercised against the live backend** and `e2e/f5c-notes.spec.ts`
-is not written, so F5c is not Done (delivery plan Step 1).
+is not written, so F5c is not Done (delivery plan Step 1). **Superseded:** closed out on 2026-12-01 (Step 1 entry above).
 
 - **F5c.0:** `tabsFor(role)` (≤ 5, C_ADMIN's Audit left off) next to `navFor` (every item, the sidebar's
   list); `AppLayout` uses `tabsFor` for the tab bar. Notes items for C_ADMIN, C_PROFESSOR, C_STUDENT.

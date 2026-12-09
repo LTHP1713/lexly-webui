@@ -77,7 +77,7 @@ test('SUPERADMIN re-indexes and watches the run finish', async ({ page }) => {
   await superadminSignIn(page)
   // The nav's Tutor opens the ask screen for every role; the SUPERADMIN goes on to Tutor admin.
   await page.getByRole('link', { name: /^Tutor/ }).first().click()
-  await expect(page).toHaveURL(/\/tutor$/)
+  await page.waitForURL((url) => url.pathname === '/tutor')
   await page.getByRole('link', { name: 'Tutor admin' }).click()
   await expect(page).toHaveURL(/\/admin\/tutor$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Tutor admin' })).toBeVisible()

@@ -241,9 +241,15 @@ test('the student notes work on a phone', async ({ page }) => {
   await logOut(page)
 })
 
-test('cleanup: remove the notes this run created (API)', async ({ request }) => {
-  for (const note of await professorNotes(request)) {
-    await call(request, tokens.admin, 'DELETE', `/college/notes/${note.id}`)
+/**
+ * Removes the notes this run created. An afterAll hook rather than a test, so a failure earlier in the
+ * serial flow (which skips the remaining tests) still doesn't leave notes and their files on the backend.
+ */
+test.afterAll(async ({ request }) => {
+  if (!tokens.admin || !tokens.EMP1) return
+  const listed = await request.get(`${API}/professor/notes?size=50`, { headers: { Authorization: `Bearer ${tokens.EMP1}` } })
+  if (!listed.ok()) return
+  for (const note of ((await listed.json()) as { content: Note[] }).content) {
+    await request.delete(`${API}/college/notes/${note.id}`, { headers: { Authorization: `Bearer ${tokens.admin}` } }).catch(() => undefined)
   }
-  expect(await professorNotes(request)).toEqual([])
 })
