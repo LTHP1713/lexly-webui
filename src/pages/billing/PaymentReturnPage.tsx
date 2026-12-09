@@ -49,6 +49,10 @@ const HEADINGS: Record<PaymentPoll['kind'], string> = {
 
 type Refresh = 'running' | 'done' | 'failed';
 
+/** PhonePe can still report a success after a failure (contract §14.3); the page keeps listening. */
+const LATE_SUCCESS =
+  'If PhonePe confirms the payment later, your plan starts on its own and this page updates. Check Plan & billing before paying again.';
+
 /**
  * `/billing/return?paymentId=` (UI spec F8b.1), S_STUDENT: where PhonePe sends the student back
  * after checkout. It polls the payment (`usePaymentPoll`), never trusting the query string beyond
@@ -58,7 +62,13 @@ type Refresh = 'running' | 'done' | 'failed';
  */
 export function PaymentReturnPage() {
   const [params] = useSearchParams();
-  const { poll, checkAgain } = usePaymentPoll(params.get('paymentId'));
+  const paymentId = params.get('paymentId');
+  // Keyed on the id, so another payment starts from "Confirming" with no state left over.
+  return <PaymentReturn key={paymentId ?? ''} paymentId={paymentId} />;
+}
+
+function PaymentReturn({ paymentId }: { paymentId: string | null }) {
+  const { poll, checkAgain } = usePaymentPoll(paymentId);
   const { refreshAccess } = useAuth();
   const queryClient = useQueryClient();
   const student = useStudentAccess();
@@ -92,12 +102,17 @@ export function PaymentReturnPage() {
 
   const Icon = poll.kind === 'paid' ? CheckIcon : poll.kind === 'checking' || poll.kind === 'stopped' ? ClockIcon : AlertIcon;
   const tone =
-    poll.kind === 'paid' ? styles.resultPaid : poll.kind === 'failed' || poll.kind === 'forbidden' ? styles.resultFailed : '';
+    poll.kind === 'paid'
+      ? styles.resultPaid
+      : poll.kind === 'failed' || poll.kind === 'forbidden' || poll.kind === 'notFound'
+        ? styles.resultFailed
+        : '';
 
   return (
     <>
       <p className={ui.eyebrow}>Lexly Pro</p>
-      <section className={`${styles.result} ${tone}`} aria-labelledby="return-title" aria-busy={poll.kind === 'checking'}>
+      {/* No aria-busy here: it would hold back the live region's updates while checks go on. */}
+      <section className={`${styles.result} ${tone}`} aria-labelledby="return-title">
         <span className={styles.resultIcon} aria-hidden="true">
           <Icon size={24} />
         </span>
@@ -172,7 +187,8 @@ function ResultBody({
       return (
         <>
           <p className={styles.resultFact}>{paymentLine(poll.payment)}</p>
-          <p>No plan was added. {FAILED_REFUND_LINE}</p>
+          <p>No plan has been added. {FAILED_REFUND_LINE}</p>
+          <p>{LATE_SUCCESS}</p>
           <div className={styles.resultActions}>
             <Link to="/plans" className={ui.primaryButton}>
               Back to plans

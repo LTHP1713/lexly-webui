@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { checkout, formatPaise, formatPeriod, getPlans, passQueuedAfterTrial, type BillingPlan } from '@/api/billing';
@@ -49,6 +49,15 @@ export function PlansPage() {
   const [problem, setProblem] = useState<string | null>(null);
   const problemRef = useRef<HTMLParagraphElement>(null);
 
+  // Back from PhonePe, the browser may restore this page as it was left, Buy disabled: re-enable it.
+  useEffect(() => {
+    function restored(event: PageTransitionEvent) {
+      if (event.persisted) setBuying(null);
+    }
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, []);
+
   function showProblem(text: string) {
     setProblem(text);
     // After the paint, so the alert is in the DOM to take focus.
@@ -62,7 +71,8 @@ export function PlansPage() {
     try {
       const result = await checkout(plan.code);
       const url = typeof result.checkout.redirectUrl === 'string' ? result.checkout.redirectUrl : '';
-      // Only ever an https page: the gateway's (PhonePe's) own checkout.
+      // Only ever an https page: the gateway's (PhonePe's) own checkout. Buy stays disabled while
+      // the browser leaves, so a second click can't start a second payment.
       if (url.startsWith('https://')) {
         window.location.assign(url);
         return;
@@ -73,9 +83,8 @@ export function PlansPage() {
       showProblem(
         hasCode(err, 'RATE_LIMITED') ? RATE_LIMITED : hasCode(err, 'FORBIDDEN') ? CONVERTED_ACCOUNT : errorMessage(err),
       );
-    } finally {
-      setBuying(null);
     }
+    setBuying(null);
   }
 
   return (

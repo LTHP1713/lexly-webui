@@ -2,6 +2,18 @@
 
 ## Completed
 
+### 2026-12-09 — Step 5: review fixes on PR #19 (F8b.1)
+
+- **Status:** Done.
+- **What changed:**
+  - A `FAILED` payment is shown at once, but checks go on until the 15 minutes are up, because a success after a failure still activates it (contract §14.3); the copy says so and points to Plan & billing before paying again.
+  - A `401` while the session is still signed in no longer freezes the page on "Confirming".
+  - `aria-busy` was removed from the card, so the live region's updates are announced.
+  - Buy stays disabled while the browser leaves for PhonePe (no second checkout), and is enabled again on a back-forward-cache restore.
+  - The page is keyed on the payment id. "Payment not found" uses the danger colour.
+  - CLAUDE.md now notes that `e2e/` omits semicolons.
+- **Verified:** build, lint, billing tests 32/32, `e2e/f8b1-return.spec.ts` 3/3 against the local backend.
+
 ### 2026-12-09 — Step 5: F8b.1 checkout and payment return page (Feature 6)
 
 **Status:** Done. Branch `feature/f8b1-checkout`. Built against backend `main` `0f6abd2` with the gateway **off**, so the redirect is tested on mocks and the return page on payments seeded in the local Postgres. The real round trip through PhonePe is E2.

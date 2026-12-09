@@ -19,7 +19,7 @@ npm run preview
 
 - Tests: `npm test` (Vitest + Testing Library + MSW; route tests render the real `App` via `src/test/renderApp.tsx`, and any unmocked request fails the test). `npm run test:e2e` runs the Playwright golden paths in `e2e/` against a running backend (see Current state for the Chromium path).
 - To run the backend locally: in `lexly-backend`, `docker compose up -d`, then `./mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Duser.timezone=UTC"`. The dev SUPERADMIN is `superadmin@lexly.local` / `lexly-superadmin-dev` and must change its password on first login.
-- No formatter is configured. Match the surrounding code (single quotes, semicolons and 2-space indent; only the Vite template files `main.tsx` and `vite.config.ts` omit semicolons).
+- No formatter is configured. Match the surrounding code (single quotes, semicolons and 2-space indent; only the Vite template files `main.tsx` and `vite.config.ts`, and the Playwright files in `e2e/` and `playwright.config.ts`, omit semicolons).
 
 ## Source of truth / design docs
 

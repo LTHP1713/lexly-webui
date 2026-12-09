@@ -70,6 +70,10 @@ describe('Buy (F8b.1)', () => {
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Buy Lexly Pro - Monthly' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://mercury.phonepe.com/pay/abc'));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    // Still leaving for PhonePe: a second click must not start a second payment.
+    expect(screen.getByRole('button', { name: 'Buy Lexly Pro - Monthly' })).toBeDisabled();
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Buy Lexly Pro - Monthly' })).toBeEnabled());
   });
 
   it('refuses a page that is not https', async () => {
@@ -142,9 +146,33 @@ describe('payment return page (F8b.1)', () => {
     paymentAnswers('PENDING', 'FAILED');
     await renderApp(RETURN_PATH);
     expect(await screen.findByRole('heading', { level: 1, name: "Your payment didn't go through" })).toHaveFocus();
-    expect(screen.getByText(/No plan was added\. If money was taken from your account, it is refunded in full\./)).toBeInTheDocument();
+    expect(screen.getByText(/No plan has been added\. If money was taken from your account, it is refunded in full\./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to plans' })).toHaveAttribute('href', '/plans');
     expect(screen.getByRole('link', { name: 'help@lexly.example' })).toHaveAttribute('href', 'mailto:help@lexly.example');
+  });
+
+  it('moves to Payment received when a success follows a failure', async () => {
+    accessAfterPurchase(accessFixtures.expired(), accessFixtures.paid());
+    const requests = paymentAnswers('FAILED', 'FAILED', 'PAID');
+    await renderApp(RETURN_PATH);
+    expect(await screen.findByRole('heading', { level: 1, name: "Your payment didn't go through" })).toBeInTheDocument();
+    expect(screen.getByText(/If PhonePe confirms the payment later, your plan starts on its own/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Payment received' })).toBeInTheDocument();
+    expect(requests.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps checking after a 401 that leaves the session signed in', async () => {
+    signedInAs({ role: 'S_STUDENT', access: accessFixtures.expired() });
+    let calls = 0;
+    server.use(
+      http.get(`${API}/billing/payments/:id`, ({ params }) => {
+        calls += 1;
+        // The first check and its retry after the silent refresh are both refused.
+        return calls <= 2 ? apiError(401, 'UNAUTHORIZED') : json(payment({ id: params.id, status: 'FAILED' }));
+      }),
+    );
+    await renderApp(RETURN_PATH);
+    expect(await screen.findByRole('heading', { level: 1, name: "Your payment didn't go through" })).toBeInTheDocument();
   });
 
   it('leaves the support line out while no address is set', async () => {
@@ -184,7 +212,7 @@ describe('payment return page (F8b.1)', () => {
     );
     await renderApp(RETURN_PATH);
     expect(await screen.findByRole('heading', { level: 1, name: "Your payment didn't go through" })).toBeInTheDocument();
-    expect(calls).toBe(2);
+    expect(calls).toBeGreaterThanOrEqual(2);
   });
 
   it("shows another student's or an unknown payment as not found", async () => {

@@ -82,7 +82,7 @@ test('a failed payment and an unknown id show their states', async ({ page }) =>
   await expect(page).toHaveURL(/\/dashboard$/)
   await page.goto(`/billing/return?paymentId=${paymentId}`)
   await expect(page.getByRole('heading', { level: 1, name: "Your payment didn't go through" })).toBeVisible()
-  await expect(page.getByText(/If money was taken from your account, it is refunded in full\./)).toBeVisible()
+  await expect(page.getByText(/No plan has been added. If money was taken from your account, it is refunded in full\./)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Back to plans' })).toBeVisible()
   await expectNoAxeViolations(page)
 
