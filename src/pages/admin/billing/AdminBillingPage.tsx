@@ -25,6 +25,8 @@ export function AdminBillingPage() {
   const tab = toTab(params.get('tab'));
 
   function selectTab(next: Tab) {
+    // Re-selecting the open tab keeps its filters (e.g. `review=1` from the Overview).
+    if (next === tab) return;
     // Filters belong to their tab; switching drops them.
     setParams(next === 'plans' ? {} : { tab: next }, { replace: true });
   }

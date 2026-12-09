@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { accessStatusAt } from '@/api/billing';
 import { useAuth } from '@/auth/AuthContext';
+import { serverNow } from '@/auth/session-store';
 import { LockIcon } from '@/components/icons/Icons';
 import { FREE_FEATURES, PRO_FEATURES, expiredSentence } from '@/pages/billing/billingFormat';
 import { useStudentAccess } from './useStudentAccess';
@@ -38,7 +39,7 @@ export function PlanGate({
     try {
       const user = await refreshAccess();
       if (!user) return; // The session ended; the guards show the login screen.
-      if (user.role !== 'S_STUDENT' || accessStatusAt(user.access, Date.now()) !== 'EXPIRED') {
+      if (user.role !== 'S_STUDENT' || accessStatusAt(user.access, serverNow()) !== 'EXPIRED') {
         onUnlocked();
         return;
       }

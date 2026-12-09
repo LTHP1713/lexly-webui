@@ -2,6 +2,12 @@
 
 ## Completed
 
+### 2026-12-09 — Step 4: review fixes on PR #18 (F8a)
+
+- **Status:** Done.
+- **What changed:** a refresh that fails with a network error or a 5xx no longer signs a signed-in user out (only 400/401/403 or `COLLEGE_INACTIVE` end the session), so **Check again** on a bad connection shows "We couldn't check just now". Access status is judged on the server's clock (offset from the access token's `iat`), so a skewed device clock can't lock a paying student out or keep **Check again** failing. A `402 PLAN_REQUIRED` on a background refetch now replaces cached data (like a `404`), so a revoked plan shows the gate and "Locked" at once. The access-banner dismissal is cleared when the signed-in user changes. Re-clicking the open admin billing tab keeps its filters. `e2e/db.ts` skips only when the container can't be reached; a failing statement fails the test.
+- **Verified:** `npm run build`, `npm run lint`, full `npm test` (355 passing; new client tests for the refresh failures and the clock offset).
+
 ### 2026-12-09 — Step 4: F8a trial, plans and billing (Feature 5)
 
 **Status:** Done. Branch `feature/f8a-billing`, PR open. Built against backend `main` `0f6abd2` (8a, 8b with the gateway off, `TIMED_OUT` from PR #13, library notes free from PR #14). Owner decisions applied: no auto-renew, library notes not gated.

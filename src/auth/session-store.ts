@@ -64,9 +64,37 @@ export interface SessionSnapshot {
 }
 
 let accessToken: string | null = null;
+let clockOffsetMs = 0;
 let snapshot: SessionSnapshot = { status: 'loading', user: null, endReason: null, signedOut: false };
 
 const listeners = new Set<() => void>();
+
+/**
+ * Server time minus device time, from the access token's `iat` (seconds, set by the server when it
+ * issued the token) at the moment the token arrived. Access dates are judged on server time, so a
+ * device clock set ahead never locks a paying student out (or one set behind never unlocks).
+ * Unreadable tokens keep the previous offset.
+ */
+function updateClockOffset(token: string) {
+  try {
+    const payload = token.split('.')[1] ?? '';
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(payload.length / 4) * 4, '='));
+    const iat = (JSON.parse(json) as { iat?: unknown }).iat;
+    if (typeof iat === 'number' && Number.isFinite(iat)) clockOffsetMs = iat * 1000 - Date.now();
+  } catch {
+    // Not a JWT (e.g. a test token): keep the previous offset.
+  }
+}
+
+/** The device clock corrected to the server's (see `updateClockOffset`); within about a second. */
+export function serverNow(): number {
+  return Date.now() + clockOffsetMs;
+}
+
+/** Server time minus device time, for `useNow(offset)`. */
+export function serverClockOffset(): number {
+  return clockOffsetMs;
+}
 
 function publish(next: SessionSnapshot) {
   snapshot = next;
@@ -90,6 +118,7 @@ export const sessionStore = {
   /** After sign-in, or once the bootstrap refresh has loaded the user. */
   setAuthenticated(next: { accessToken: string; user: SessionUser }) {
     accessToken = next.accessToken;
+    updateClockOffset(next.accessToken);
     publish({ status: 'authenticated', user: next.user, endReason: null, signedOut: false });
   },
 
@@ -99,6 +128,7 @@ export const sessionStore = {
    */
   setAccessToken(next: string) {
     accessToken = next;
+    updateClockOffset(next);
   },
 
   /** A fresh `GET /users/me` for the same session (after a purchase or **Check again**). */

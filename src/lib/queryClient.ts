@@ -30,14 +30,30 @@ export function createQueryClient(): QueryClient {
 }
 
 /**
- * Drops every cached response when the signed-in user changes or signs out, so the next user on
- * this tab never sees the previous user's data (plan §9). Returns the unsubscribe function.
+ * Where `AccessBanner` keeps "dismissed today". It holds no user id (plan §9.7), so it is cleared
+ * when the signed-in user changes: a student on a shared computer must not inherit the previous
+ * student's dismissal.
+ */
+export const ACCESS_BANNER_DISMISS_KEY = 'lexly.accessBanner';
+
+/**
+ * Drops every cached response (and the banner dismissal) when the signed-in user changes or signs
+ * out, so the next user on this tab never sees the previous user's data (plan §9). Returns the
+ * unsubscribe function.
  */
 export function clearOnUserChange(client: QueryClient): () => void {
   let userId = sessionStore.getSnapshot().user?.id ?? null;
   return sessionStore.subscribe(() => {
     const next = sessionStore.getSnapshot().user?.id ?? null;
     if (next !== userId) {
+      // Sign-in after the bootstrap (null → id) keeps the dismissal of the same user's reload.
+      if (userId !== null) {
+        try {
+          localStorage.removeItem(ACCESS_BANNER_DISMISS_KEY);
+        } catch {
+          // Storage unavailable: nothing was stored.
+        }
+      }
       userId = next;
       client.clear();
     }

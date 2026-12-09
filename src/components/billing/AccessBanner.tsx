@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ACCESS_BANNER_DISMISS_KEY as DISMISS_KEY } from '@/lib/queryClient';
 import { bannerMessage, type BannerKind } from '@/pages/billing/billingFormat';
 import { useStudentAccess } from './useStudentAccess';
 import styles from './Billing.module.css';
 
-/** A UI preference only (plan §9.7): the kind of message dismissed and the local day, never session data. */
-const DISMISS_KEY = 'lexly.accessBanner';
+// A UI preference only (plan §9.7): the kind of message dismissed and the local day, never
+// session data. Cleared when the signed-in user changes (`clearOnUserChange`).
 
 function today(): string {
   const now = new Date();

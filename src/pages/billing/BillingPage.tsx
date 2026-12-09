@@ -8,6 +8,7 @@ import {
   type Access,
   type Subscription,
 } from '@/api/billing';
+import { serverClockOffset } from '@/auth/session-store';
 import { EmptyState, ErrorState, LoadingState } from '@/components/QueryStates';
 import { Pagination } from '@/components/Pagination';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -124,7 +125,7 @@ export function BillingPage() {
 }
 
 function AccessSummary({ access }: { access: Access }) {
-  const now = useNow(0, access.accessUntil);
+  const now = useNow(serverClockOffset(), access.accessUntil);
   const status = accessStatusAt(access, now);
   if (status === 'NONE') return <p className={ui.hint}>Lexly Pro is for personal accounts. Your college gives you access.</p>;
   const queued = passQueuedAfterTrial(access, now);

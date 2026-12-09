@@ -99,7 +99,8 @@ let inFlightRefresh: Promise<boolean> | null = null;
 
 /**
  * Attempts one silent token rotation using the refresh cookie. Resolves false (and clears the
- * session) if it can't — 400 without a cookie, 401 for a revoked/expired/rotated one.
+ * session) if the server refuses the cookie — 400 without one, 401 for a revoked/expired/rotated
+ * one. For a signed-in user, a network error or a 5xx rejects instead and keeps the session.
  */
 export function refreshSession(): Promise<boolean> {
   if (!inFlightRefresh) {
@@ -138,8 +139,13 @@ async function performRefresh(): Promise<boolean> {
     sessionStore.setAccessToken(tokens.accessToken);
     return true;
   } catch (err) {
-    // On page load (no session yet) a missing or stale cookie just means "not signed in".
     const inactive = err instanceof ApiError && err.code === 'COLLEGE_INACTIVE';
+    // Only the server refusing the cookie (400 none, 401 revoked/expired/rotated) ends a live
+    // session. A network error or a 5xx leaves the cookie valid: rethrow it so the caller shows a
+    // retryable error instead of signing the user out.
+    const refused = err instanceof ApiError && (err.status === 400 || err.status === 401 || err.status === 403);
+    if (wasSignedIn && !inactive && !refused) throw err;
+    // On page load (no session yet) a missing or stale cookie just means "not signed in".
     endSession(inactive ? 'college-inactive' : wasSignedIn ? 'expired' : null);
     return false;
   }

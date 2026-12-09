@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { accessStatusAt, type Access, type AccessStatus } from '@/api/billing';
 import { useAuth } from '@/auth/AuthContext';
+import { serverClockOffset } from '@/auth/session-store';
 import { useNow } from '@/lib/deadline';
 
 export interface StudentAccess {
@@ -12,13 +13,13 @@ export interface StudentAccess {
 
 /**
  * The signed-in S_STUDENT's trial or plan, re-read as time passes (every 30 s, every second in the
- * last minute), so a trial ending with the tab open shows the gate. Null for every other role and
+ * last minute) on the server's clock, so a trial ending with the tab open shows the gate. Null for every other role and
  * for a backend that sends no `access`. UI only: the server answers `402` either way.
  */
 export function useStudentAccess(): StudentAccess | null {
   const { user } = useAuth();
   const access = user?.role === 'S_STUDENT' ? user.access : null;
-  const now = useNow(0, access?.accessUntil ?? null);
+  const now = useNow(serverClockOffset(), access?.accessUntil ?? null);
   if (!access || access.status === 'NONE') return null;
   return { access, status: accessStatusAt(access, now), now };
 }
