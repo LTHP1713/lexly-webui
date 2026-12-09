@@ -2,6 +2,37 @@
 
 ## Completed
 
+### 2026-12-09 — Step 3: F5d library notes (Feature 4)
+
+**Status:** Done. Branch `feature/f5d-library-notes`, PR open. Backend PR #14 (merged, `0f6abd2`) made library notes free for S_STUDENTs, as the owner decided on 2026-12-09.
+
+- **UI spec F5d** written: shell and nav, `/library-notes`, `/admin/library-notes`, audit summaries. The contract is re-copied from backend `main`.
+- **API:** new `src/api/libraryNotes.ts` (§11d: student list, categories and file; SUPERADMIN list, upload, update, replace, delete and file). SUPERADMIN category suggestions come from the newest 100 notes, because that role has no categories endpoint. `api/notes.ts` gains `NoteBase` / `toNoteBase`, which both note kinds share. New `queryKeys.libraryNotes`.
+- **Shared parts:**
+  - `NoteCardFrame`: `NoteCard` stays for subject notes.
+  - `NoteResults` is now generic.
+  - `useOpenNote` takes a source (`professor`, `student`, `library`, `adminLibrary`).
+  - The upload plumbing moved out of `NoteDialogs.tsx` into `noteUpload.ts` (hooks) and `NoteFormParts.tsx` (file field, upload buttons), so the library dialogs reuse it without fast-refresh lint warnings.
+- **S_STUDENT `/library-notes`:**
+  - **Notes** tab in the slot Practice left.
+  - Category chips (`aria-pressed`, sideways scroll on phones; a URL category no longer in use stays pressed; hidden if the categories fail).
+  - Debounced search; URL state.
+  - View (PDF) / Download (DOCX, PPTX).
+  - No uploader shown; no `PlanGate`.
+- **SUPERADMIN `/admin/library-notes`:**
+  - Under Content: a sub-nav item, and the Content nav item lights up on this page.
+  - Category and search filters.
+  - Upload with a category `<datalist>`, edit (category, title, description), replace, and delete (a `404` counts as done).
+  - Server `VALIDATION_ERROR` paths map to the fields.
+- **Audit:** `NOTE_*` on `LIBRARY_NOTE` reads "Library note {file} added · {category}" (also replaced and deleted).
+- **Verified:**
+  - `npm run build` passes; `npm run lint` shows only the older warning.
+  - `vitest`: 320/320 on a full run.
+  - The backend was restarted on `main` `0f6abd2` with the Step 0 overrides (local Postgres, gateway off, UTC, AI service), and V26 was applied locally.
+  - `e2e/f5d-library-notes.spec.ts` 6/6: the SUPERADMIN uploads a PDF under a new category and edits it, a DOCX goes up through the API, an S_STUDENT finds both by chip, views the PDF and downloads the DOCX, there is no sideways scroll at 390 px, and axe is clean. With the trial ended in the local DB, `/users/me` is `EXPIRED` and `/vocab` is `402`, yet the notes still list and open. A C_STUDENT gets `403` from the API and is sent to `/student`. The SUPERADMIN deletes a note.
+  - Re-run: `f0-session` 4/4 (its tab list now includes Notes; 2 skipped as before) and `f5c-notes` 6/6.
+- **Found:** from a Bash shell whose working directory had moved into a subfolder, every Vitest file failed with "failed to find the runner". `vitest` was loaded through Vite's module runner (setup.ts in the transform cache) rather than externalised. The same command from PowerShell in the repo root passes. Moving `node_modules/.vitest-cache` aside didn't help; the old copy is in the session scratchpad. `CLAUDE.md` now notes it.
+
 ### 2026-12-09 — Step 2: Solo practice removed (Feature 3)
 
 **Status:** Done. Branch `chore/remove-solo-practice`, PR open.

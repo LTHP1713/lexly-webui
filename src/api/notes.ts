@@ -11,17 +11,21 @@ import { formatBytes } from '@/lib/format';
 
 export type NoteKind = 'pdf' | 'word' | 'powerpoint';
 
-export interface SubjectNote {
+/** What every note has: a subject note (F5c) or a library note (F5d, `api/libraryNotes.ts`). */
+export interface NoteBase {
   id: string;
-  subject: SubjectRef;
   title: string;
   /** `null` when blank. */
   description: string | null;
   file: { originalFilename: string; contentType: string; sizeBytes: number };
-  /** `null` once that professor was removed ("Former professor"). */
+  /** `null` once the uploader was removed ("Former professor" / "former admin"). */
   uploadedBy: { id: string; fullName: string | null } | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SubjectNote extends NoteBase {
+  subject: SubjectRef;
 }
 
 /** "Shared by Dr. Iyer" / "Shared by a former professor". */
@@ -53,17 +57,20 @@ export function noteKind(contentType: string): NoteKind | null {
   return null;
 }
 
-interface NoteDto extends Omit<SubjectNote, 'description' | 'uploadedBy' | 'subject' | 'file'> {
-  subject?: Partial<SubjectRef> | null;
+/** The wire shape of `NoteBase`: blank or missing parts are normalised by `toNoteBase`. */
+export interface NoteBaseDto extends Omit<NoteBase, 'description' | 'uploadedBy' | 'file'> {
   description?: string | null;
-  file?: Partial<SubjectNote['file']> | null;
+  file?: Partial<NoteBase['file']> | null;
   uploadedBy?: { id: string; fullName?: string | null } | null;
 }
 
-export function toSubjectNote(dto: NoteDto): SubjectNote {
+interface NoteDto extends NoteBaseDto {
+  subject?: Partial<SubjectRef> | null;
+}
+
+export function toNoteBase(dto: NoteBaseDto): NoteBase {
   return {
     id: dto.id,
-    subject: toSubjectRef(dto.subject),
     title: dto.title,
     description: blankToNull(dto.description),
     file: {
@@ -77,6 +84,10 @@ export function toSubjectNote(dto: NoteDto): SubjectNote {
   };
 }
 
+export function toSubjectNote(dto: NoteDto): SubjectNote {
+  return { ...toNoteBase(dto), subject: toSubjectRef(dto.subject) };
+}
+
 async function toNotePage(promise: Promise<Page<NoteDto>>): Promise<Page<SubjectNote>> {
   const page = await promise;
   return { ...page, content: (page.content ?? []).map(toSubjectNote) };
@@ -84,7 +95,8 @@ async function toNotePage(promise: Promise<Page<NoteDto>>): Promise<Page<Subject
 
 export const NOTES_PAGE_SIZE = 20;
 
-function listParams(values: Record<string, string | number | undefined>): string {
+/** Query string from the set values only (blank and `undefined` left out). */
+export function listParams(values: Record<string, string | number | undefined>): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
     if (value !== undefined && value !== '') params.set(key, String(value));

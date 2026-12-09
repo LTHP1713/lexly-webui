@@ -1,0 +1,27 @@
+/* Library notes (UI spec F5d). */
+
+/* The category as a pastel tag on a card: tint plus the text, never colour alone. */
+.categoryTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--lx-mint);
+  color: var(--lx-mint-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Phones: one row of chips that scrolls sideways, so the page itself never does. */
+@media (max-width: 767px) {
+  .categoryChips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    scrollbar-width: thin;
+  }
+
+  .categoryChips > * {
+    flex: 0 0 auto;
+  }
+}

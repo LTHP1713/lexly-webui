@@ -114,7 +114,7 @@ Each endpoint below lists the roles that may call it. Other roles get `403 FORBI
 | `INVALID_MARKS` | 400 | LIVE (P4) | Marks < 0, > max, or not a multiple of 0.5 |
 | `GRADE_PUBLISHED` | 409 | LIVE (P4) | Changing a published grade |
 | `AI_EVALUATION_NOT_ALLOWED` | 409 | PROPOSED (P5) | AI evaluate before the PDF was downloaded, on a published grade, or while one is running (also used for a solo attempt while another is evaluating) |
-| `PLAN_REQUIRED` | 402 | LIVE (P8a) | S_STUDENT without trial or plan calling a gated endpoint (§14.1): tutor, Vocab & Maxims, library notes, later solo |
+| `PLAN_REQUIRED` | 402 | LIVE (P8a) | S_STUDENT without trial or plan calling a gated endpoint (§14.1): tutor, Vocab & Maxims |
 | `PAYMENTS_UNAVAILABLE` | 503 | LIVE (P8a) | Checkout while no gateway adapter is configured (§14.2) |
 | `PLAN_NOT_AVAILABLE` | 409 | LIVE (P8a) | Checkout on an inactive or unpriced plan, or auto-renew where the plan doesn't offer it |
 | `SYNC_IN_PROGRESS` | 409 | PROPOSED (P6a) | Starting an analytics sync while the college's last one is still running (§12a.6) |
@@ -1430,7 +1430,7 @@ Missing or invalid fields → `400 VALIDATION_ERROR`; a missing or bad `file` �
 | `GET /library-notes/categories` | `200 string[]`, the categories in use, A–Z |
 | `GET /library-notes/{id}/file` | the file |
 
-Every other role gets `403`. Not gated by `402 PLAN_REQUIRED` yet; Phase 8a will add that.
+Every other role gets `403`. **Free for every S_STUDENT** (owner, 2026-12-09): never `402 PLAN_REQUIRED`, with or without a trial or plan.
 
 Audit: `NOTE_UPLOADED`, `NOTE_REPLACED`, `NOTE_DELETED` (entity `LIBRARY_NOTE`, no college; details hold the category and file name).
 
@@ -1629,7 +1629,7 @@ Design: TDD §7.13–7.14. All responses are `no-store`. Amounts are integer **p
 
 ### 14.1 Entitlement and the `PLAN_REQUIRED` gate
 - **S_STUDENT** entitlement: `accessUntil = max(trialEndsAt, paidUntil)`. It travels in the access token (epoch seconds, `0` when there is neither), and `/auth/refresh` rebuilds it from the DB. After a payment or a grant, the client calls refresh. The gate matches the decoded path.
-- **Gated** while `accessUntil` ≤ now (`402 PLAN_REQUIRED`, `"Your trial has ended. Choose a plan to continue."`): `/tutor/**`, `/vocab`, `/maxims`, `/library-notes/**`. **Never gated:** acts, sections, case laws, `/auth/**`, `/users/me`, `/billing/**`. Other roles are never gated.
+- **Gated** while `accessUntil` ≤ now (`402 PLAN_REQUIRED`, `"Your trial has ended. Choose a plan to continue."`): `/tutor/**`, `/vocab`, `/maxims`. **Never gated:** acts, sections, case laws, library notes (`/library-notes/**`, free since 2026-12-09), `/auth/**`, `/users/me`, `/billing/**`. Other roles are never gated.
 - A revoke takes effect within the access-token TTL (15 min).
 
 `GET /users/me` gains (P8a):
@@ -1754,3 +1754,4 @@ The `isFree` field and the `PRO_REQUIRED` error no longer exist anywhere.
 | 2026-11-02 | P8b: PhonePe adapter for one-time passes (§14.3), migration V25. Added `GET /billing/payments/{id}`, `GET /superadmin/billing/payments`, `POST /superadmin/billing/payments/{id}/resolve`. `RATE_LIMITED` is live on checkout. The client polls the payment, not `access.status`. Minimum price 100 paise; grants within 10 years; `autoRenewAvailable` reflects the gateway. Corrected the order of checkout's checks |
 | 2026-11-02 | Solo practice (§13) deferred, out of scope. `POST /superadmin/billing/users/{userId}/grants` removed: students buy their plans. A pass bought during the trial starts when the trial ends, and `GET /billing/me` then shows it as `subscription` |
 | 2026-12-09 | §14.4: `reviewReason` `TIMED_OUT` (migration V26) for payments the reconcile job fails after 72 hours, so a deducted amount is refunded under the owner's rule of 2026-11-02 |
+| 2026-12-09 | Library notes (§11d) are free for S_STUDENTs: `/library-notes/**` is no longer gated (§14.1, error catalogue). Resolves the §11d.2 vs §14.1 conflict |

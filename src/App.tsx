@@ -75,6 +75,12 @@ const StudentResultsPage = lazy(() =>
 const ProfessorNotesPage = lazy(() => import('@/pages/notes/ProfessorNotesPage').then((m) => ({ default: m.ProfessorNotesPage })));
 const StudentNotesPage = lazy(() => import('@/pages/notes/StudentNotesPage').then((m) => ({ default: m.StudentNotesPage })));
 const CollegeNotesPage = lazy(() => import('@/pages/notes/CollegeNotesPage').then((m) => ({ default: m.CollegeNotesPage })));
+const LibraryNotesPage = lazy(() =>
+  import('@/pages/libraryNotes/LibraryNotesPage').then((m) => ({ default: m.LibraryNotesPage })),
+);
+const AdminLibraryNotesPage = lazy(() =>
+  import('@/pages/libraryNotes/AdminLibraryNotesPage').then((m) => ({ default: m.AdminLibraryNotesPage })),
+);
 const TutorPage = lazy(() => import('@/pages/tutor/TutorPage').then((m) => ({ default: m.TutorPage })));
 const TutorAdminPage = lazy(() => import('@/pages/admin/tutor/TutorAdminPage').then((m) => ({ default: m.TutorAdminPage })));
 const VocabPage = lazy(() => import('@/pages/glossary/GlossaryPage').then((m) => ({ default: m.VocabPage })));
@@ -142,6 +148,7 @@ function App() {
               }
             >
               <Route path="/dashboard" element={<HomePage />} />
+              <Route path="/library-notes" element={<LibraryNotesPage />} />
             </Route>
 
             {/* SUPERADMIN */}
@@ -165,6 +172,7 @@ function App() {
               <Route path="/admin/caselaws/:caseLawId/content" element={<AdminCaseLawContentPage />} />
               <Route path="/admin/audit" element={<AuditLogPage scope="all" />} />
               <Route path="/admin/tutor" element={<TutorAdminPage />} />
+              <Route path="/admin/library-notes" element={<AdminLibraryNotesPage />} />
             </Route>
 
             {/* C_ADMIN */}
