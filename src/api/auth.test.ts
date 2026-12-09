@@ -138,6 +138,7 @@ describe('changePassword', () => {
         mustChangePassword: true,
         loginId: null,
         college: null,
+        access: { status: 'NONE', trialEndsAt: null, paidUntil: null, accessUntil: null },
       },
     });
     server.use(
@@ -169,6 +170,7 @@ describe('changePassword', () => {
         mustChangePassword: true,
         loginId: null,
         college: null,
+        access: { status: 'NONE', trialEndsAt: null, paidUntil: null, accessUntil: null },
       },
     });
     server.use(

@@ -12,7 +12,7 @@ Live tracker for the work in hand. The steps come from `Lexly-Frontend-Delivery-
 
 ## Now
 
-**Current step:** Step 3 done, PR open (branch `feature/f5d-library-notes`). **Next:** Step 4. Proposal 9 is done in the backend (PR #13, merged to `main` at `4254c49`).
+**Current step:** Step 4 done, PR open (branch `feature/f8a-billing`). **Next:** Step 5 (checkout and return page). Proposal 9 is done in the backend (PR #13, merged to `main` at `4254c49`).
 
 | Task | Status | Notes |
 |---|---|---|
@@ -66,8 +66,8 @@ Step numbers are IDs and keep their meaning in the delivery plan; this is the or
 | 0 | Test environment (local DB, gateway off, AI service on OpenAI, Chromium path) | Done 2026-12-01 | — | Backend on local Postgres, gateway off, UTC, AI on |
 | 1 | Close out F4, F5a, F5c (Feature 2) | Done 2026-12-01 | `test/close-out-f4-f5a-f5c`, PR #15 merged | |
 | 2 | Remove Solo practice (Feature 3) | Done 2026-12-09 | `chore/remove-solo-practice`, PR #16 merged | Order 1 |
-| 3 | Library notes, F5d (Feature 4) | Done 2026-12-09 | `feature/f5d-library-notes` | Order 2. PR open. Free for S_STUDENT (backend PR #14 merged) |
-| 4 | Trial, plans and billing, F8a (Feature 5) | Not started | — | Order 3. No auto-renew. `TIMED_OUT` label. DB seed helper for e2e |
+| 3 | Library notes, F5d (Feature 4) | Done 2026-12-09 | `feature/f5d-library-notes`, PR #17 merged | Order 2. Free for S_STUDENT (backend PR #14 merged) |
+| 4 | Trial, plans and billing, F8a (Feature 5) | Done 2026-12-09 | `feature/f8a-billing` | Order 3. PR open. No auto-renew. `TIMED_OUT` label. DB seed helper `e2e/db.ts` |
 | 5 | Checkout and return page, F8b.1 (Feature 6) | Not started | — | Order 4. Against mocks; support address placeholder |
 | 6 | C_ADMIN analytics, F6a (Feature 7) | Not started | — | Order 7. Waits for backend 6a or an agreed §12a |
 | 7 | Rate-limit copy (Feature 8) | Not started | — | Order 7. Waits for backend |
@@ -86,6 +86,16 @@ Step numbers are IDs and keep their meaning in the delivery plan; this is the or
 ## Current step checklist
 
 Copy the next step's tasks here when it starts, and tick them as you go.
+
+### Step 4 — Trial, plans and billing (F8a)
+
+- [x] UI spec F8a written (F8a.0, F8a.3–F8a.8); plan F8a rows corrected for no auto-renew and free library notes (2026-12-09)
+- [x] 4a: `src/api/billing.ts`, `access` on the session user (missing → `NONE`, status read from the dates), `refreshAccess()` (2026-12-09)
+- [x] 4b: access banner (trial, queued pass, last 3 days, ended on the Study hub); `PlanGate` on `/tutor` (question kept), `/vocab`, `/maxims` with Check again; locked Study hub placards (2026-12-09)
+- [x] 4c: `/plans` (one-time passes, start date, 503 / 409 / 429 copy, refund line) and `/billing`; Profile link (2026-12-09)
+- [x] 4d: SUPERADMIN `/admin/billing` (Plans in rupees, Subscriptions with Revoke, Payments with Needs review, `TIMED_OUT` label, Mark resolved); Billing nav item, off the phone tab bar; Overview "Payments to review" placard (2026-12-09)
+- [x] 4e: billing audit summaries; unit tests; DB seed helper `e2e/db.ts` (F5d spec uses it too); `e2e/f8a-billing.spec.ts` 6/6; F0, F1, F5a, F5b, F5d e2e re-run (2026-12-09)
+- [x] Commit and open a PR (2026-12-09)
 
 ### Step 3 — Library notes (F5d)
 

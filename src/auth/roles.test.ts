@@ -88,9 +88,22 @@ describe('tabsFor', () => {
     expect(tabsFor('C_STUDENT').map((i) => i.label)).toEqual(['Studies', 'Assessments', 'Notes', 'Tutor', 'Library']);
   });
 
-  it('leaves the other roles’ tabs as they were', () => {
-    for (const role of ['SUPERADMIN', 'S_STUDENT'] as const) expect(tabsFor(role)).toEqual(navFor(role));
+  it('keeps Billing off the SUPERADMIN’s tab bar (linked from the Overview), and leaves S_STUDENT’s as it was', () => {
+    expect(tabsFor('SUPERADMIN').map((i) => i.label)).toEqual(['Colleges', 'Content', 'Audit', 'Tutor', 'Library']);
+    expect(navFor('SUPERADMIN').map((i) => i.label)).toContain('Billing');
+    expect(tabsFor('S_STUDENT')).toEqual(navFor('S_STUDENT'));
     expect(tabsFor(null).map((i) => i.label)).toEqual(['Library']);
+  });
+
+  it('keeps Plans and Plan & billing to S_STUDENT, under Profile', () => {
+    expect(canOpen('S_STUDENT', '/plans')).toBe(true);
+    expect(canOpen('S_STUDENT', '/billing')).toBe(true);
+    expect(canOpen('C_STUDENT', '/plans')).toBe(false);
+    expect(canOpen('SUPERADMIN', '/billing')).toBe(false);
+    expect(canOpen('SUPERADMIN', '/admin/billing')).toBe(true);
+    const profile = navFor('S_STUDENT').find((i) => i.label === 'Profile')!;
+    expect(isNavItemActive(profile, '/plans')).toBe(true);
+    expect(isNavItemActive(profile, '/billing')).toBe(true);
   });
 
   it('shows the Library sub-nav to every role but S_STUDENT', () => {

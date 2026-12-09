@@ -17,6 +17,7 @@ const user: SessionUser = {
   mustChangePassword: false,
   loginId: null,
   college: null,
+  access: { status: 'NONE', trialEndsAt: null, paidUntil: null, accessUntil: null },
 };
 
 function signIn(token = 'old-token') {
@@ -80,10 +81,42 @@ describe('401 handling', () => {
     expect(sessionStore.getSnapshot()).toMatchObject({ status: 'anonymous', endReason: 'college-inactive' });
   });
 
+  it('keeps a live session when the refresh fails with a 5xx, and the request fails retryably', async () => {
+    signIn();
+    server.use(
+      http.get(`${API}/acts`, () => apiError(401, 'UNAUTHORIZED')),
+      http.post(`${API}/auth/refresh`, () => apiError(503, 'SERVICE_UNAVAILABLE')),
+    );
+    await expect(apiClient.get('/acts')).rejects.toMatchObject({ status: 503 });
+    expect(sessionStore.getSnapshot()).toMatchObject({ status: 'authenticated', endReason: null });
+    expect(sessionStore.getAccessToken()).toBe('old-token');
+  });
+
+  it('keeps a live session when the refresh cannot reach the server', async () => {
+    signIn();
+    server.use(http.post(`${API}/auth/refresh`, () => HttpResponse.error()));
+    await expect(refreshSession()).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    expect(sessionStore.getSnapshot().status).toBe('authenticated');
+  });
+
   it('gives no reason when there was no session (first visit, no cookie)', async () => {
     server.use(http.post(`${API}/auth/refresh`, () => apiError(400, 'VALIDATION_ERROR', 'refreshToken: must not be blank')));
     expect(await refreshSession()).toBe(false);
     expect(sessionStore.getSnapshot().endReason).toBeNull();
+  });
+});
+
+describe('server clock', () => {
+  it('takes the offset from the access token iat', async () => {
+    const { serverNow } = await import('@/auth/session-store');
+    const iat = Math.floor(Date.now() / 1000) + 3600; // the server is an hour ahead
+    const payload = btoa(JSON.stringify({ sub: 'u-1', iat })).replace(/=+$/, '');
+    signIn(`h.${payload}.s`);
+    expect(serverNow() - Date.now()).toBeGreaterThan(3_595_000);
+    expect(serverNow() - Date.now()).toBeLessThan(3_605_000);
+    const now = Math.floor(Date.now() / 1000);
+    signIn(`h.${btoa(JSON.stringify({ iat: now })).replace(/=+$/, '')}.s`);
+    expect(Math.abs(serverNow() - Date.now())).toBeLessThan(1_500);
   });
 });
 

@@ -12,6 +12,8 @@ import {
   type MaximSummary,
   type VocabSummary,
 } from '@/api/vocab';
+import { PlanGate } from '@/components/billing/PlanGate';
+import { usePlanGate } from '@/components/billing/useStudentAccess';
 import { LetterBar } from '@/components/LetterBar';
 import { ErrorState } from '@/components/QueryStates';
 import { GlossarySubNav, LibrarySubNav } from '@/components/SubNav';
@@ -197,9 +199,12 @@ function GlossaryPage({ config }: { config: GlossaryConfig }) {
     setParams(new URLSearchParams());
   }
 
-  const results = useApiQuery(`glossary:${config.path}:${query}:${letter ?? ''}:${page}`, () =>
+  // Once the trial or plan has ended there is nothing to fetch: PlanGate shows instead (F8a.4).
+  const gate = usePlanGate();
+  const results = useApiQuery(gate.blocked ? null : `glossary:${config.path}:${query}:${letter ?? ''}:${page}`, () =>
     config.fetch({ query: query || undefined, letter, page, size: PAGE_SIZE }),
   );
+  const blocked = gate.blocked || (results.status === 'error' && hasCode(results.error, 'PLAN_REQUIRED'));
   const data = results.status === 'success' ? results.data : results.status === 'loading' ? results.staleData : undefined;
   const backTo: SectionLinkState['backTo'] = { to: `${config.path}?${params.toString()}`, label: config.title.toLowerCase() };
   const Icon = config.icon;
@@ -217,39 +222,53 @@ function GlossaryPage({ config }: { config: GlossaryConfig }) {
         <LibrarySubNav />
         <GlossarySubNav />
 
-        <form role="search" className={browse.searchForm} onSubmit={handleSubmit}>
-          <label htmlFor={searchId} className={contentStyles.visuallyHidden}>
-            {config.searchLabel}
-          </label>
-          <div className={browse.searchField}>
-            <SearchIcon size={20} className={browse.searchIcon} />
-            <input
-              id={searchId}
-              type="search"
-              className={browse.searchInput}
-              value={input}
-              maxLength={GLOSSARY_QUERY_MAX}
-              onChange={(event) => handleChange(event.target.value)}
-              placeholder={config.placeholder}
-              autoComplete="off"
-            />
-          </div>
-        </form>
+        {!blocked && (
+          <form role="search" className={browse.searchForm} onSubmit={handleSubmit}>
+            <label htmlFor={searchId} className={contentStyles.visuallyHidden}>
+              {config.searchLabel}
+            </label>
+            <div className={browse.searchField}>
+              <SearchIcon size={20} className={browse.searchIcon} />
+              <input
+                id={searchId}
+                type="search"
+                className={browse.searchInput}
+                value={input}
+                maxLength={GLOSSARY_QUERY_MAX}
+                onChange={(event) => handleChange(event.target.value)}
+                placeholder={config.placeholder}
+                autoComplete="off"
+              />
+            </div>
+          </form>
+        )}
       </header>
 
-      <div className={styles.filters}>
-        <LetterBar
-          letters={GLOSSARY_LETTERS}
-          value={letter}
-          label="Filter by first letter"
-          onChange={(next) => update({ letter: next })}
+      {blocked && (
+        <PlanGate
+          feature={config.title}
+          onUnlocked={() => {
+            gate.unlock();
+            results.retry();
+          }}
         />
-        {data && results.status !== 'error' && (
-          <p role="status" className={browse.resultSummary}>
-            {results.status === 'loading' ? 'Loading…' : glossaryCount(data.totalElements, config, letter, query)}
-          </p>
-        )}
-      </div>
+      )}
+
+      {!blocked && (
+        <div className={styles.filters}>
+          <LetterBar
+            letters={GLOSSARY_LETTERS}
+            value={letter}
+            label="Filter by first letter"
+            onChange={(next) => update({ letter: next })}
+          />
+          {data && results.status !== 'error' && (
+            <p role="status" className={browse.resultSummary}>
+              {results.status === 'loading' ? 'Loading…' : glossaryCount(data.totalElements, config, letter, query)}
+            </p>
+          )}
+        </div>
+      )}
 
       {results.status === 'loading' && !data && (
         <div role="status" className={browse.grid}>
@@ -261,6 +280,7 @@ function GlossaryPage({ config }: { config: GlossaryConfig }) {
       )}
 
       {results.status === 'error' &&
+        !blocked &&
         (hasCode(results.error, 'VALIDATION_ERROR') ? (
           <div className={browse.emptyState} role="alert">
             <p className={browse.emptyTitle}>These filters can&apos;t be used.</p>

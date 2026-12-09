@@ -5,7 +5,9 @@
  */
 import type { AuditAction, AuditEvent } from '@/api/audit';
 import { ROLE_LABELS, toRole } from '@/auth/roles';
+import { formatPaise } from '@/api/billing';
 import { formatInstant, formatMarks } from '@/lib/format';
+import { reviewReasonShort } from '@/pages/billing/billingFormat';
 
 export const ACTION_LABELS: Record<AuditAction, string> = {
   LOGIN_FAILED: 'Failed sign-in',
@@ -32,6 +34,12 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   NOTE_DELETED: 'Note deleted',
   SOLO_PLAN_CHANGED: 'Solo plan changed',
   SOLO_QUOTA_RESET: 'Solo quota reset',
+  BILLING_PLAN_UPDATED: 'Plan updated',
+  BILLING_REVOKED: 'Plan revoked',
+  PAYMENT_SUCCEEDED: 'Payment received',
+  PAYMENT_REVIEW_FLAGGED: 'Payment flagged',
+  PAYMENT_REVIEW_RESOLVED: 'Payment review resolved',
+  SUBSCRIPTION_CANCELLED: 'Auto-renew cancelled',
 };
 
 /** The label for a known action, or null (the caller shows the raw code in monospace). */
@@ -160,6 +168,28 @@ export function auditSummary(event: AuditEvent): string {
       const marks = typeof d.finalMarks === 'number' ? `${formatMarks(d.finalMarks)} marks` : 'no marks';
       return [position, marks].filter(Boolean).join(' · ');
     }
+    case 'BILLING_PLAN_UPDATED': {
+      // "MONTHLY · ₹499 · Active" (UI spec F8a.8).
+      const price = typeof d.pricePaise === 'number' ? formatPaise(d.pricePaise) : 'No price';
+      const state = typeof d.active === 'boolean' ? (d.active ? 'Active' : 'Inactive') : null;
+      return [text(d.code), price, state].filter(Boolean).join(' · ');
+    }
+    case 'BILLING_REVOKED':
+      // Only the user id is recorded, and ids aren't shown as text.
+      return 'Subscription revoked';
+    case 'PAYMENT_SUCCEEDED': {
+      const amount = typeof d.amountPaise === 'number' ? formatPaise(d.amountPaise) : null;
+      const head = [text(d.planCode), amount].filter(Boolean).join(' · ') || DASH;
+      return d.applied === false ? `${head} · not applied` : head;
+    }
+    case 'PAYMENT_REVIEW_FLAGGED':
+    case 'PAYMENT_REVIEW_RESOLVED': {
+      const reason = text(d.reason);
+      const amount = typeof d.amountPaise === 'number' ? formatPaise(d.amountPaise) : null;
+      return [reason ? reviewReasonShort(reason) : null, amount].filter(Boolean).join(' · ') || DASH;
+    }
+    case 'SUBSCRIPTION_CANCELLED':
+      return text(d.planCode) ?? DASH;
     default:
       return DASH;
   }

@@ -169,11 +169,14 @@ describe('vocab screen (F5b.3)', () => {
     expect(await screen.findByText('Consideration')).toBeInTheDocument();
   });
 
-  it('shows the generic error for a 402 until F8a', async () => {
+  it('shows PlanGate in place of the list on a 402, keeping the H1 and the sub-nav (F8a.4)', async () => {
     server.use(vocabHandler(() => apiError(402, 'PLAN_REQUIRED', 'Your trial has ended. Choose a plan to continue.')));
     await renderApp('/vocab');
-    expect(await screen.findByText('Your trial has ended. Choose a plan to continue.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Your trial has ended.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Vocab' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans');
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
   it('shows the empty glossary', async () => {

@@ -2,9 +2,51 @@
 
 ## Completed
 
+### 2026-12-09 — Step 4: review fixes on PR #18 (F8a)
+
+- **Status:** Done.
+- **What changed:** a refresh that fails with a network error or a 5xx no longer signs a signed-in user out (only 400/401/403 or `COLLEGE_INACTIVE` end the session), so **Check again** on a bad connection shows "We couldn't check just now". Access status is judged on the server's clock (offset from the access token's `iat`), so a skewed device clock can't lock a paying student out or keep **Check again** failing. A `402 PLAN_REQUIRED` on a background refetch now replaces cached data (like a `404`), so a revoked plan shows the gate and "Locked" at once. The access-banner dismissal is cleared when the signed-in user changes. Re-clicking the open admin billing tab keeps its filters. `e2e/db.ts` skips only when the container can't be reached; a failing statement fails the test.
+- **Verified:** `npm run build`, `npm run lint`, full `npm test` (355 passing; new client tests for the refresh failures and the clock offset).
+
+### 2026-12-09 — Step 4: F8a trial, plans and billing (Feature 5)
+
+**Status:** Done. Branch `feature/f8a-billing`, PR open. Built against backend `main` `0f6abd2` (8a, 8b with the gateway off, `TIMED_OUT` from PR #13, library notes free from PR #14). Owner decisions applied: no auto-renew, library notes not gated.
+
+- **UI spec F8a** written (F8a.0, F8a.3–F8a.8). Plan F8a rows corrected: no `cancelSubscription`, no auto-renew choice or Cancel action, library notes not gated.
+- **API and session:**
+  - New `src/api/billing.ts` (§14.2, §14.4): mappers tolerant of `AUTO_RENEW`, `MANUAL` rows without a plan, removed users and unknown statuses; `formatPaise`, `rupeesToPaise`.
+  - `access` is on the session user (`toAccess`: missing or unknown → `NONE`).
+  - `accessStatusAt` reads the status from the dates, so a trial ending with the tab open shows the gate. A pass bought in the trial makes the server say `PAID` at once; `passQueuedAfterTrial` tells the screens.
+  - `refreshAccess()` (`/auth/refresh` under the shared lock, then `/users/me`) is on `AuthContext`. `PAYMENTS_UNAVAILABLE` and `PLAN_NOT_AVAILABLE` copy added.
+- **Student screens:**
+  - Access banner in `AppLayout` (Study hub and gated screens; dismissed per day in `localStorage` `lexly.accessBanner`).
+  - `PlanGate` on `/tutor` (a `402` on Ask puts the question back, kept behind the gate), `/vocab` and `/maxims` (nothing fetched once access has ended), with Check again.
+  - Study hub tutor and Legal terms placards read Locked.
+  - `/plans`: one-time passes and when each starts; the Buy errors.
+  - `/billing`: access, plan and paged payments. A Profile link (S_STUDENT only); Profile stays lit on both.
+- **SUPERADMIN `/admin/billing`:**
+  - Plans: price typed in rupees, sent as paise; at least ₹1; activation needs a price. The auto-renew flag is sent back unchanged.
+  - Subscriptions: search, status, Revoke with the 15-minute note.
+  - Payments: search, status, Needs review, reason labels including `TIMED_OUT` (unknown reasons shown by name), order id, Mark resolved.
+  - **Billing** nav item, kept off the phone tab bar (5 max) and linked from a new Overview placard "Payments to review" that shares the tab's cache key.
+- **Audit:** labels and summaries for `BILLING_PLAN_UPDATED`, `BILLING_REVOKED`, `PAYMENT_SUCCEEDED`, `PAYMENT_REVIEW_FLAGGED`, `PAYMENT_REVIEW_RESOLVED`, `SUBSCRIPTION_CANCELLED`; they are also in the audit action filter.
+- **Verified:**
+  - `npm run build` passes; `npm run lint` shows only the older warning.
+  - `vitest`: 352 tests. Full runs time out 3-10 first-in-file tests at 5 s (a different set each time); every failing file passes alone (121/121 on the last set). New: `api/billing.test.ts`, `pages/billing/billing.test.tsx`, `pages/admin/billing/adminBilling.test.tsx`, plus the glossary, audit, roles and App tests updated.
+  - New `e2e/db.ts` seeds the local Postgres through `docker exec psql`; the F5d spec uses it too.
+  - `e2e/f8a-billing.spec.ts` 6/6 against the local backend (local Postgres confirmed through `pg_stat_activity`, gateway off):
+    - The SUPERADMIN prices and activates Monthly through the UI (the ₹1 check is exercised).
+    - A new trial student sees the countdown and "Starts when your trial ends", and Buy shows the 503 copy. No sideways scroll at 390 px.
+    - With the trial ended, the Study hub shows the ended banner and Locked; the tutor and Vocab show `PlanGate`; acts open.
+    - A seeded paid pass is picked up by Check again, and Plan & billing shows it.
+    - The SUPERADMIN finds a seeded `TIMED_OUT` payment from the Overview placard, marks it resolved and revokes the plan. A new token is `EXPIRED` and `/vocab` is `402`.
+    - The plans are restored afterwards. Axe is clean on each screen.
+  - Re-run: F0, F1, F5a, F5b and F5d specs on both projects. F1 had a stale C_ADMIN tab list (Audit instead of Notes since F5c); corrected, and it passes.
+- **Not in F8a:** opening PhonePe's page beyond an `https://` redirect, and the `/billing/return` page (Step 5).
+
 ### 2026-12-09 — Step 3: F5d library notes (Feature 4)
 
-**Status:** Done. Branch `feature/f5d-library-notes`, PR open. Backend PR #14 (merged, `0f6abd2`) made library notes free for S_STUDENTs, as the owner decided on 2026-12-09.
+**Status:** Done. Branch `feature/f5d-library-notes`, PR #17 merged. Backend PR #14 (merged, `0f6abd2`) made library notes free for S_STUDENTs, as the owner decided on 2026-12-09.
 
 - **UI spec F5d** written: shell and nav, `/library-notes`, `/admin/library-notes`, audit summaries. The contract is re-copied from backend `main`.
 - **API:** new `src/api/libraryNotes.ts` (§11d: student list, categories and file; SUPERADMIN list, upload, update, replace, delete and file). SUPERADMIN category suggestions come from the newest 100 notes, because that role has no categories endpoint. `api/notes.ts` gains `NoteBase` / `toNoteBase`, which both note kinds share. New `queryKeys.libraryNotes`.

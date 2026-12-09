@@ -1,0 +1,82 @@
+/* Plans and Plan & billing (UI spec F8a.5, F8a.6). */
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 1.25rem;
+  border: 1px solid var(--lx-border);
+  border-radius: var(--lx-radius);
+  background: var(--lx-card);
+}
+
+.planName {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.price {
+  margin: 0;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.period {
+  color: var(--lx-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.planFacts {
+  flex: 1;
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: 0.9rem;
+}
+
+.features {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--lx-radius-sm);
+  background: var(--lx-lavender);
+  color: var(--lx-lavender-ink);
+}
+
+.features h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.features ul {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.features p {
+  margin: 0;
+}
+
+.section {
+  margin: 0 0 2rem;
+}
+
+.sectionTitle {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+.small {
+  color: var(--lx-muted);
+  font-size: 0.85rem;
+}

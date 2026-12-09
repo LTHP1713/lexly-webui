@@ -30,14 +30,30 @@ export function createQueryClient(): QueryClient {
 }
 
 /**
- * Drops every cached response when the signed-in user changes or signs out, so the next user on
- * this tab never sees the previous user's data (plan §9). Returns the unsubscribe function.
+ * Where `AccessBanner` keeps "dismissed today". It holds no user id (plan §9.7), so it is cleared
+ * when the signed-in user changes: a student on a shared computer must not inherit the previous
+ * student's dismissal.
+ */
+export const ACCESS_BANNER_DISMISS_KEY = 'lexly.accessBanner';
+
+/**
+ * Drops every cached response (and the banner dismissal) when the signed-in user changes or signs
+ * out, so the next user on this tab never sees the previous user's data (plan §9). Returns the
+ * unsubscribe function.
  */
 export function clearOnUserChange(client: QueryClient): () => void {
   let userId = sessionStore.getSnapshot().user?.id ?? null;
   return sessionStore.subscribe(() => {
     const next = sessionStore.getSnapshot().user?.id ?? null;
     if (next !== userId) {
+      // Sign-in after the bootstrap (null → id) keeps the dismissal of the same user's reload.
+      if (userId !== null) {
+        try {
+          localStorage.removeItem(ACCESS_BANNER_DISMISS_KEY);
+        } catch {
+          // Storage unavailable: nothing was stored.
+        }
+      }
       userId = next;
       client.clear();
     }
@@ -116,6 +132,17 @@ export const queryKeys = {
     categories: ['libraryNotes', 'categories'] as const,
     admin: (filters: object) => ['libraryNotes', 'admin', filters] as const,
     adminCategories: ['libraryNotes', 'admin', 'categories'] as const,
+  },
+  /** Trial and billing (F8a): a purchase or an admin write refreshes the whole area. */
+  billing: {
+    all: ['billing'] as const,
+    plans: ['billing', 'plans'] as const,
+    me: ['billing', 'me'] as const,
+    payments: (page: number) => ['billing', 'payments', page] as const,
+    adminAll: ['superadmin', 'billing'] as const,
+    adminPlans: ['superadmin', 'billing', 'plans'] as const,
+    adminSubscriptions: (filters: object) => ['superadmin', 'billing', 'subscriptions', filters] as const,
+    adminPayments: (filters: object) => ['superadmin', 'billing', 'payments', filters] as const,
   },
   library: {
     acts: ['library', 'acts'] as const,

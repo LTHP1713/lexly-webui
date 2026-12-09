@@ -16,7 +16,8 @@
 | F5a tutor | Merged. **Never verified live**: needs the AI service on OpenAI, a re-index and `e2e/f5a-tutor.spec.ts` |
 | F5c subject notes | Merged 2026-11-23 (PRs #12, #14, review done). **`e2e/f5c-notes.spec.ts` not written, no live run** |
 | F5d | Done 2026-12-09 (Step 3); library notes free for S_STUDENT |
-| F8a, F8b.1, F6a | Not started. Backend for F8a, F8b is merged; 6a backend isn't built |
+| F8a | Done 2026-12-09 (Step 4); no auto-renew; e2e with a DB seed helper (`e2e/db.ts`) |
+| F8b.1, F6a | Not started. Backend for F8b is merged; 6a backend isn't built |
 | Solo practice | Deferred 2026-11-02. `/practice` placeholder removed 2026-12-09 (Step 2) |
 | F5 AI grading | On hold |
 | Docs | Synced 2026-12-01: contract re-copied, plan and CLAUDE.md state lines, UI spec stubs, status report, progress log |
@@ -67,7 +68,7 @@ Every step: a branch cut from an up-to-date `master`, the UI spec section writte
 Before starting: write the F8a UI spec; decide plan §0.6 proposals 5 (auto-renew out of F8a) and 9 (flag timed-out payments, a backend change of about 0.25 day).
 
 1. **4a, foundations:** `src/api/billing.ts` (plan F8a.1); `access` on the session user from `/users/me` (missing → `NONE`); `refreshAccess()` = `/auth/refresh` + refetch `/users/me`, under the existing refresh lock.
-2. **4b, banner and gate:** access banner for S_STUDENT (trial countdown, "Starts {startsAt}" for a queued pass, expired); `PlanGate` on `/tutor` (keeping a typed question), `/vocab`, `/maxims`, `/library-notes`, with **Check again**.
+2. **4b, banner and gate:** access banner for S_STUDENT (trial countdown, "Starts {startsAt}" for a queued pass, expired); `PlanGate` on `/tutor` (keeping a typed question), `/vocab` and `/maxims` (library notes are free, owner 2026-12-09), with **Check again**.
 3. **4c, student screens:** `/plans` (cards from `GET /billing/plans`, Buy → "Payments aren't available yet" on `503`, refund line: none, except a payment deducted but failed); `/billing` (current access, subscription, paged payment history, a `MANUAL` row with a null plan shows dates only). Entry points: Profile and the banner (D10).
 4. **4d, SUPERADMIN `/admin/billing`:** Plans tab (₹ → paise, at least ₹1, activation needs a price), Subscriptions tab (search, status, Revoke with the 15-minute note), Payments tab (search, status, Needs review, `reviewReason` labels, Mark resolved). No grant action.
 5. **4e, audit and tests:** `BILLING_*` and `PAYMENT_*` audit summaries; unit tests for each access status; e2e with a seeded expired trial and a seeded paid state.
@@ -145,7 +146,7 @@ One list, frontend-facing, including the polish items from section 5 (marked **P
 | 3 | Close out F4, F5a, F5c (Step 1) | Build | Dev | Yes | Done 2026-12-01 (PR #15) |
 | 4 | Remove Solo practice (Step 2) | Build | Dev | Yes | Done 2026-12-09 |
 | 5 | Library notes F5d (Step 3) | Build | Dev | Yes | Done 2026-12-09 |
-| 6 | Trial, plans, billing F8a (Step 4) | Build | Dev | Yes | Not started |
+| 6 | Trial, plans, billing F8a (Step 4) | Build | Dev | Yes | Done 2026-12-09 |
 | 7 | Checkout and return page (Step 5) | Build | Dev | Yes | Not started |
 | 8 | C_ADMIN analytics F6a (Step 6) | Build | Dev (backend first) | Yes (Feature 7) | Not started |
 | 9 | Rate-limit copy (Step 7) | Build | Dev | Yes | Waits for backend |

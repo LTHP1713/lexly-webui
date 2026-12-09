@@ -1,6 +1,7 @@
 import { Suspense, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
+import { AccessBanner } from '@/components/billing/AccessBanner';
 import { LexlyMark, LexlyWordmark } from '@/components/brand/Logo';
 import { CHANGE_PASSWORD_PATH, homeFor, isNavItemActive, sidebarFor, tabsFor, type NavItem } from '@/auth/roles';
 import { ChevronLeftIcon, ChevronRightIcon, LogOutIcon, SearchIcon } from '@/components/icons/Icons';
@@ -185,6 +186,7 @@ export function AppLayout() {
             className={`${styles.main} ${isWidePath(pathname) ? styles.mainWide : ''} ${tabItems.length === 0 ? styles.mainNoTabs : ''}`}
             tabIndex={-1}
           >
+            {!forced && <AccessBanner />}
             <Suspense fallback={<LoadingState label="Loading page" />}>
               <Outlet />
             </Suspense>

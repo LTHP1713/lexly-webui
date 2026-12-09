@@ -1,6 +1,6 @@
 # Lexly — UI Spec (web)
 
-**Status:** Draft, revised 2026-10-26. F0–F4 written and synced with backend Phases 0–4 (contract §1, §2, §5–§10 LIVE); F5a written against backend Phase 5a (contract §11a); F5b and F5c written against backend Phases 5b and 5c (contract §11b, §11c LIVE); F5 on hold; F8a, F6a and later not yet written.
+**Status:** Draft, revised 2026-10-26. F0–F4 written and synced with backend Phases 0–4 (contract §1, §2, §5–§10 LIVE); F5a written against backend Phase 5a (contract §11a); F5b and F5c written against backend Phases 5b and 5c (contract §11b, §11c LIVE); F5d and F8a written 2026-12-09 (contract §11d, §14 LIVE); F5 on hold; F6a and later not yet written.
 **Audience:** frontend developers on `lexly-webui`, plus backend and design reviewers.
 **Companion docs:**
 - [`Lexly-Frontend-Implementation-Plan.md`](Lexly-Frontend-Implementation-Plan.md) says **which** screens each phase builds. Task IDs (F1.6 …) come from there.
@@ -134,7 +134,9 @@ This expands the plan's §3.6 catalogue with copy. Clients switch on `error`, ne
 | `ASSESSMENT_CLOSED` | Answer card, after a refetch | The due date has passed, so this answer can't be changed. |
 | `ANSWER_LOCKED` | Answer card, after a refetch | This answer was already submitted. |
 | `INVALID_FILE` | Under the answer card's file input; for notes under the note file field | Answers: This PDF can't be used: {server reason}. Notes: This file can't be used: {server reason} (F5c) |
-| `PLAN_REQUIRED` (from P8a) | S_STUDENT, on the gated screen | Until F8a: the generic error. From F8a: `PlanGate` |
+| `PLAN_REQUIRED` (from P8a) | S_STUDENT, on the gated screen | `PlanGate` (F8a.4) |
+| `PAYMENTS_UNAVAILABLE` (503) | Plans, on Buy | "Online payment isn't available yet. Please try again later." |
+| `PLAN_NOT_AVAILABLE` (409) | Plans, on Buy | "This plan is no longer available. The plans have been refreshed." |
 | `INVALID_MARKS` | Grade panel, field `finalMarks` | Enter marks from 0 to {maxMarks}, in whole or half marks. |
 | `GRADE_PUBLISHED` | Grade panel banner, after a refetch | This grade has already been published, so it can't be changed. |
 | `QUOTA_EXCEEDED` (tutor) | Quota banner above the composer; composer disabled; the question kept | You've used today's 10 questions. They reset at midnight India time ({local time of `resetsAt`}). |
@@ -179,7 +181,7 @@ These are the only roles. Backend P1 remapped the old `ADMIN` to `SUPERADMIN` an
 | F5b | Vocab & Maxims | **Written** | Vocab and Maxims (F5b.3), Study hub placard and S_STUDENT switch (F5b.2) |
 | F5c | Subject notes | **Written** | Nav split (F5c.0), professor notes (F5c.3), student notes (F5c.4), college notes (F5c.5), subject delete and detail (F5c.7), audit summaries (F5c.8) |
 | F5d | Library notes | **Written** | Shell and nav (F5d.0), student library notes (F5d.1), SUPERADMIN library notes (F5d.2), audit summaries (F5d.3) |
-| F8a | Trial, plans & billing | Not yet (stub below) | — |
+| F8a | Trial, plans & billing | **Written** | Access in the session and nav (F8a.0), access banner (F8a.3), `PlanGate` (F8a.4), Plans (F8a.5), Plan & billing (F8a.6), SUPERADMIN billing (F8a.7), audit summaries (F8a.8) |
 | F6a | C_ADMIN analytics (Sync) | Not yet | — |
 | F6a-2 | Rankings & statistics | Not yet | — |
 | F7 | Solo AI practice | **Deferred 2026-11-02**, won't be written | — |
@@ -1269,7 +1271,7 @@ Every other screen keeps its layout, data and copy, restyled with UR.1 inside th
 
 ## F5b — Vocab & Maxims
 
-Contract: §11b (LIVE, P5b; TDD §7.11). Two read-only glossaries for **every role**: **Vocab** (key legal terms taken from sections) and **Maxims** (legal principles taken from case laws). There are no writes and nothing is audited. From P8a an S_STUDENT whose trial has ended gets `402 PLAN_REQUIRED` here (F8a); until F8a lands that falls through to the generic error.
+Contract: §11b (LIVE, P5b; TDD §7.11). Two read-only glossaries for **every role**: **Vocab** (key legal terms taken from sections) and **Maxims** (legal principles taken from case laws). There are no writes and nothing is audited. From P8a an S_STUDENT whose trial has ended gets `402 PLAN_REQUIRED` here, and `PlanGate` shows (F8a.4).
 
 ### F5b shell changes
 
@@ -1278,7 +1280,7 @@ Contract: §11b (LIVE, P5b; TDD §7.11). Two read-only glossaries for **every ro
 | Routes | `/vocab` and `/maxims` for every role (shared like the Library, not in `AREAS`), wide, one lazy chunk |
 | Library sub-nav | Bare Acts · Case Laws · **Vocab** · **Maxims** · Search, for every role that has it (all but S_STUDENT, F0.3) |
 | S_STUDENT | No sub-nav and the tab bar is unchanged. The Study hub's "Your library" group gets a fourth placard (below), and both pages show a **Vocab ⇄ Maxims** switch under the H1, a two-link `nav` (`aria-label` "Glossary") with `aria-current="page"` on the open one. No tab is active on these pages |
-| Study hub (UR.3) | Fourth placard, tone sky: value = `totalElements` of `GET /vocab?page=0&size=1` ("1,240"), label "Legal terms", action "Glossary" → `/vocab` (Maxims is one switch away). With four placards the group is 2 × 2. Loading and errors as every placard (UR.3); a `402` from P8a is handled in F8a |
+| Study hub (UR.3) | Fourth placard, tone sky: value = `totalElements` of `GET /vocab?page=0&size=1` ("1,240"), label "Legal terms", action "Glossary" → `/vocab` (Maxims is one switch away). With four placards the group is 2 × 2. Loading and errors as every placard (UR.3); once access has ended it reads **Locked** and links to `/plans` (F8a.4) |
 | URL | `q`, `letter` and `page` (1-based). An invalid `letter` (not one letter A–Z or `#`) is dropped with a replace. `#` is written `%23` |
 
 ### F5b.3 Vocab — `/vocab` · Maxims — `/maxims`
@@ -1308,7 +1310,7 @@ One screen with two configurations. Data: `GET /vocab?q=&letter=&page=&size=20` 
 - Empty with a letter: "No terms under K." + **Show all letters**.
 - Empty with a search: "No terms match '{q}'." + **Clear search** (and **Show all letters** when a letter is set too).
 - `400 VALIDATION_ERROR` (only from a hand-edited URL, since the client limits `q` and drops bad letters): "These filters can't be used." + **Clear filters**.
-- Other errors: `ErrorState` with **Try again** (§0.6). `402 PLAN_REQUIRED`: the generic error until F8a, then `PlanGate`.
+- Other errors: `ErrorState` with **Try again** (§0.6). `402 PLAN_REQUIRED`: `PlanGate` (F8a.4).
 
 **Phone (390 px):** single column; the search box full width; the letter bar scrolls sideways; `Pagination` shows Previous / Next with "Page 2 of 14".
 
@@ -1497,6 +1499,112 @@ Same actions as F5c with entity `LIBRARY_NOTE`; `details` hold `category` and `f
 | `NOTE_REPLACED` | Library note file replaced with {fileName} · {category} |
 | `NOTE_DELETED` | Library note {fileName} deleted · {category} |
 
+## F8a — Trial, plans & billing
+
+Contract: §14 (LIVE, P8a; gateway adapter P8b; TDD §7.13–7.14). Every new S_STUDENT gets a 3-day trial. Once the trial and any paid time have ended (`accessUntil` ≤ now), the **tutor, Vocab and Maxims** answer `402 PLAN_REQUIRED`. Bare acts, sections, case laws and library notes stay free (owner, 2026-12-09). College roles and the SUPERADMIN are never gated and see none of this. A plan is a **one-time pass** bought online: **no auto-renew** in F8a (owner, 2026-12-09; moved to E6), and SUPERADMINs **can't grant** access (2026-11-02). The gateway is PhonePe; until it is configured, Buy answers `503 PAYMENTS_UNAVAILABLE`. Opening PhonePe's page and the return page are F8b.1. Every response is `no-store`. Amounts are integer paise shown as rupees (`₹499`, `₹499.50`; plan §3.6 "Money").
+
+### F8a.0 Access in the session, shell and nav
+
+| Item | Behaviour |
+|---|---|
+| Session | `GET /users/me` carries `access { status, trialEndsAt, paidUntil, accessUntil }`. It is kept on the session user; a missing or unknown `access` (a backend before P8a) is `NONE`: no banner, no gate. The screens read the status **from the dates** (`PAID` while `paidUntil` is ahead, else `TRIAL` while `trialEndsAt` is, else `EXPIRED`), re-checked every 30 s, so a trial ending with the tab open shows the gate. A pass bought in the trial makes the server say `PAID` at once (`paidUntil` is ahead); the screens treat that as "trial, then plan" |
+| Refresh | After a purchase and on **Check again**: `/auth/refresh` (the token carries `accessUntil`; under the shared refresh lock), then `/users/me`. A revoke reaches a signed-in student within the 15-minute token TTL |
+| S_STUDENT nav | No new item (the tab bar is full). **Plans** (`/plans`) and **Plan & billing** (`/billing`) are reached from Profile, the access banner and `PlanGate` (D10); **Profile** stays highlighted on both |
+| SUPERADMIN nav | **Billing** → `/admin/billing` (card icon) after Content in the sidebar. The phone tab bar keeps 5 items, so Billing is off it and reached from the Overview's **Payments to review** placard |
+| Routes | `/plans` and `/billing` in the S_STUDENT area (standard width); `/admin/billing?tab=plans\|subscriptions\|payments` in the SUPERADMIN area (wide). Other roles are sent home |
+| URL | Ids, filters and pages only. Never names, emails or amounts |
+
+### F8a.3 Access banner
+
+An `<aside>` labelled "Your plan" at the top of the page, S_STUDENT only, on the **Study hub** and the gated screens (`/tutor`, `/vocab`, `/maxims`). Cream (`--lx-cream` with its ink); ended: danger-soft. Text first, then **See plans** (a link to `/plans`) where shown, then **Dismiss for today**.
+
+| State | Text | See plans |
+|---|---|---|
+| Trial | "Your free trial ends {in 2 days / in 5 h / in 12 min} ({instant})." | Yes |
+| Pass bought in the trial | "Your free trial runs until {instant}. Your plan starts then and runs until {date}." | No |
+| Paid, ≤ 3 days left | "Your plan ends {in 2 days} ({instant}). A new pass starts when it ends." | Yes |
+| Paid, more than 3 days left | No banner | — |
+| Ended (trial or plan) | "Your trial has ended." / "Your plan has ended." **Study hub only**: the gated screens show `PlanGate` instead | Yes |
+
+Dismissing stores `{kind}:{local date}` in `localStorage` `lexly.accessBanner` (a UI preference, plan §9.7), so it stays hidden for the rest of the day and a new kind of message shows again.
+
+### F8a.4 `PlanGate`
+
+Shown **in place of** a gated screen's content, below its eyebrow and `<h1>` (they stay): straight away when the session's access has ended (nothing is fetched), or on a `402 PLAN_REQUIRED` from any of its calls.
+
+- A lock icon; `<h2>` "Your trial has ended." or, after a plan, "Your plan has ended."
+- "{Feature} is part of Lexly Pro. A plan unlocks:" then the list: "The AI tutor, 10 questions a day" · "Vocab: legal terms A to Z" · "Maxims: legal principles A to Z". Then "Bare acts, case laws and library notes stay free."
+- **See plans** (primary, `/plans`) and **Check again** (secondary; "Checking…" while it runs). Check again refreshes the token and `/users/me`: with access back, the screen reloads its data; otherwise a polite status line "Still no active plan. If you've just paid, it can take a few minutes to show." A failure: "We couldn't check just now. Please try again."
+
+| Screen | Feature | Kept |
+|---|---|---|
+| `/tutor` | "The AI tutor" | The title row. A `402` on Ask (a revoke mid-chat) puts the question back in the composer, behind the gate, with "Your question is kept and will be in the box when you come back."; after Check again it is still there |
+| `/vocab`, `/maxims` | "Vocab" / "Maxims" | The hero (eyebrow, H1, intro, Library and glossary sub-navs); search, letter bar and list give way to the gate |
+
+**Study hub (UR.3):** once access has ended, the tutor and Legal terms placards don't fetch; they read **Locked**, their action **See plans**, and they link to `/plans`.
+
+### F8a.5 Plans — `/plans`
+
+**Purpose:** buy a pass. Data: `GET /billing/plans` (active, priced plans, shortest first), `POST /billing/checkout { planCode, autoRenew: false }`. Eyebrow "Lexly Pro"; H1 **Plans**; a muted line on where the student stands ("Your free trial ends {instant}." / "Your free trial runs until {instant}. Your plan starts then and runs until {instant}." / "You have Lexly Pro until {instant}." / "Your trial has ended. Choose a plan to keep using the tutor, Vocab and Maxims.").
+
+- **A plan unlocks** box (lavender): the three features and the free line, as `PlanGate`.
+- **Plan cards** (a list; each an `<article>` named by the plan): name (`<h2>`), price "₹499 for 1 month", then "One-time payment, no auto-renew." and when it starts: "Starts when your trial ends, on {date}. You lose no trial days." / "Starts when your current plan ends, on {date}." / "Starts as soon as the payment goes through." **Buy** (primary, accessible name "Buy {plan}"; "Starting payment…" while it runs; every Buy is disabled meanwhile).
+- Below: "Payments are final: there are no refunds, and access ends exactly when the period ends. If money is taken from your account but the payment fails, it is refunded in full." and a link to **Plan & billing**.
+
+**Buy errors** (one `role="alert"` line above the cards, focused):
+
+| Code | Text |
+|---|---|
+| `PAYMENTS_UNAVAILABLE` (503) | "Online payment isn't available yet. Please try again later." No "contact us": access can't be granted by hand. Buy stays |
+| `PLAN_NOT_AVAILABLE` (409) | "This plan is no longer available. The plans have been refreshed." and the plans are refetched |
+| `RATE_LIMITED` (429) | "You've started too many payments in the last hour. Please try again later." |
+| Other | The §0.6 message |
+
+A `201` opens `checkout.redirectUrl` only if it is an `https://` URL (F8b.1 adds the return page); anything else: "The payment page couldn't be opened. Please try again."
+
+**Empty:** "Plans aren't on sale yet. Check back soon." **Loading / error:** skeletons; `ErrorState` with Try again.
+
+### F8a.6 Plan & billing — `/billing`
+
+**Purpose:** see access, the current plan and past payments. Data: `GET /billing/me`, `GET /billing/payments?page=` (20 a page, newest first). Eyebrow "Account"; H1 **Plan & billing**.
+
+- **Your access** (`<h2>`): a definition list. Status badge "Free trial" / "Lexly Pro" / "No active plan"; "Trial ends" or "Trial ended" {instant}; "Plan runs until" or "Plan ended" {instant}. Then **Your plan**: plan name, "Kind" ("One-time pass · Paid online"; an `AUTO_RENEW` row still reads "Auto-renew"), status ("Active" / "Revoked" / "Ended"; "Starts later" for a pass waiting for the trial), started or starts {date}, ends {instant}. An older `MANUAL` row has no plan: "Lexly Pro" and the dates only. None: "No plan yet." Then **See plans**.
+- **Payments** (`<h2>`): a table (Date · Plan · Amount · Status), status badges "Paid" / "Pending" / "Failed" (an unknown status by its name), `Pagination`, `page` in the URL. Empty: "No payments yet." The refund line as on Plans.
+- No **Cancel auto-renew** (no auto-renew in F8a).
+
+### F8a.7 SUPERADMIN billing — `/admin/billing`
+
+Breadcrumb Administration / Billing; eyebrow "Super admin"; H1 **Billing**; intro "Plans for personal accounts. College students are never charged." Tabs (`?tab=`): **Plans** · **Subscriptions** · **Payments**, arrow keys move between them, switching drops the other tab's filters.
+
+**Plans:** "Students see a plan once it is active. Prices are in rupees, at least ₹1. A new price applies to payments started after you save." A table (Plan with its code · Period · Price or "No price" · Active / Inactive) with **Edit {plan}**. The dialog: **Name** (required, ≤ 100), **Price for {period} (₹)** (text, `499` or `499.50`; commas and ₹ allowed; blank only while inactive), **Active: students can buy this plan**. Checks: "Enter a price in rupees, e.g. 499 or 499.50.", "The price must be at least ₹1.", "Enter a price to make the plan active." Sent as paise; the stored auto-renew choice is sent back unchanged (no auto-renew field). Server `VALIDATION_ERROR` paths `name` and `pricePaise` go under their fields. Toast "{name} saved."
+
+**Subscriptions:** search "Search by name or email" (debounced 300 ms) and Status (All · Active · Revoked · Ended), both in the URL; **Clear filters**. Table: Student (name, email below; "Removed user") · Plan (name; kind · source) · Period ({date} – {date}) · Status. **Revoke** (danger) on `ACTIVE` rows only, named "Revoke the plan of {name}". Confirm "Revoke this plan?": "{name} loses the tutor, Vocab and Maxims within 15 minutes, unless another plan or their trial still covers them. No money is refunded by this; refund in PhonePe's dashboard if needed." **Revoke plan**. Toast "Plan revoked. It takes effect within 15 minutes." Empty: "No subscriptions yet. They appear here once a student buys a plan."
+
+**Payments:** search, Status (All · Paid · Pending · Failed) and a **Needs review** checkbox (`review=1`; flagged and unresolved). Table: Student · Payment (amount · plan; created; "Order {gatewayOrderId}" in mono, to look up in PhonePe) · Status · Review ("Needs review" or "Resolved" badge, the reason, "Resolved {instant}"). Reasons:
+
+| `reviewReason` | Text |
+|---|---|
+| `AMOUNT_MISMATCH` | PhonePe reported a different amount, so nothing was activated: check the payment and refund it. |
+| `PAYER_NOT_ELIGIBLE` | Paid after the account was converted or removed, so nothing was activated: refund it by hand. |
+| `REFUNDED` | Refunded in PhonePe: decide whether to revoke the plan. |
+| `TIMED_OUT` | No answer from PhonePe in 72 hours: check and refund if charged. |
+| Unknown | Its name, as sent |
+
+**Mark resolved** on open flags only. Confirm "Mark this payment resolved?": "Do this once you've checked order {id} in PhonePe and refunded it if money was taken. It leaves the Needs review list; nothing else changes." A `400` (no flag) or `404`: "This payment changed meanwhile. The list has been refreshed." Toast "Marked resolved." Empty with only Needs review on: "Nothing to review. Every flagged payment has been resolved." The refund itself is done in PhonePe's dashboard.
+
+**Overview (UR.3):** a fourth placard, tone sky: value = `totalElements` of the Needs review list, label "Payments to review", action "Billing" → `/admin/billing?tab=payments&review=1`. It shares the cache with that tab's first page.
+
+### F8a.8 Audit summaries
+
+| Action | Label | Summary |
+|---|---|---|
+| `BILLING_PLAN_UPDATED` | Plan updated | {code} · {₹price or "No price"} · Active / Inactive |
+| `BILLING_REVOKED` | Plan revoked | Subscription revoked (only a user id is recorded) |
+| `PAYMENT_SUCCEEDED` | Payment received | {planCode} · {₹amount}; "· not applied" when `applied` is false |
+| `PAYMENT_REVIEW_FLAGGED` | Payment flagged | {short reason: Amount mismatch / Payer not eligible / Refunded / No answer in 72 hours} · {₹amount} |
+| `PAYMENT_REVIEW_RESOLVED` | Payment review resolved | {short reason} |
+| `SUBSCRIPTION_CANCELLED` | Auto-renew cancelled | {planCode} |
+
 ---
 
 ## F5–F8 (not yet written)
@@ -1507,7 +1615,7 @@ Each stub lists what the section must cover. Task IDs are the plan's.
 
 **F5d — Library notes**: written above (2026-12-09).
 
-**F8a — Trial, plans & billing** (contract §14 LIVE): F8a.3 access banner (trial countdown, "Starts {startsAt}" for a queued pass) · F8a.4 `PlanGate` · F8a.5 plans (Buy → `PAYMENTS_UNAVAILABLE` while the gateway is off; refund copy: none, except a payment deducted but failed) · F8a.6 billing and payment history (auto-renew hidden while `autoRenewAvailable` is `false`) · F8a.7 SUPERADMIN plans (price ≥ ₹1, activation needs a price), subscriptions (revoke only, **no grant**) and payments review (Needs review, `reviewReason`, Mark resolved).
+**F8a — Trial, plans & billing**: written above (2026-12-09).
 
 **F6a — C_ADMIN analytics** (contract §12a): F6a.2 overview with "Updated {asOf}" · F6a.3 assessments table · F6a.4 non-submitters and CSV · F6a.5 Sync button (running, failed, cooldown).
 
@@ -1550,3 +1658,4 @@ Each stub lists what the section must cover. Task IDs are the plan's.
 | 2026-12-01 | Stubs synced with the backend at `c83aebb`: F5d stub added; F8a stub without grants and with the payments review; F7 marked deferred; F8b is a redirect with a return page; E3 and E4 stubs added |
 | 2026-12-09 | Solo practice placeholder removed (plan Feature 3): F0.1, F0.3 nav, the S_STUDENT Tutor nav line and the Study hub tutor card no longer mention Practice; the `CONVERTED` note in F2 corrected (no solo data existed; conversion ends the plan) |
 | 2026-12-09 | F5d written against backend §11d (library notes free for S_STUDENT, owner 2026-12-09): S_STUDENT **Notes** tab in the slot Practice left, `/library-notes` with category chips and search, SUPERADMIN `/admin/library-notes` under Content (upload with category suggestions, edit, replace, delete), `LIBRARY_NOTE` audit summaries. No `PlanGate` |
+| 2026-12-09 | F8a written against backend §14 (no auto-renew, library notes free, owner 2026-12-09; `TIMED_OUT` reason): `access` in the session read from its dates, the access banner, `PlanGate` on the tutor (question kept), Vocab and Maxims, locked Study hub placards, `/plans` (one-time passes, 503 / 409 / 429 copy, refund line), `/billing`, SUPERADMIN `/admin/billing` (Plans in rupees, Subscriptions with Revoke, Payments with Needs review and Mark resolved), the Overview's Payments to review placard, billing audit summaries |

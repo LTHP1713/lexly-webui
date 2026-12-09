@@ -4,7 +4,7 @@ import { getCurrentUser } from '@/api/users';
 import { useAuth } from '@/auth/AuthContext';
 import { ROLE_LABELS } from '@/auth/roles';
 import type { SessionUser } from '@/auth/session-store';
-import { LockIcon, LogOutIcon, UserIcon } from '@/components/icons/Icons';
+import { CardIcon, LockIcon, LogOutIcon, UserIcon } from '@/components/icons/Icons';
 import { ErrorState, LoadingState } from '@/components/QueryStates';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import styles from './SimplePage.module.css';
@@ -33,6 +33,13 @@ export function ProfilePage() {
           </>
         )}
         <div className={styles.actions}>
+          {/* Plan & billing (F8a, D10): personal accounts only; the tab bar has no room for it. */}
+          {sessionUser?.role === 'S_STUDENT' && (
+            <Link to="/billing" className={styles.secondaryButton}>
+              <CardIcon size={18} />
+              Plan &amp; billing
+            </Link>
+          )}
           <Link to="/change-password" className={styles.secondaryButton}>
             <LockIcon size={18} />
             Change password

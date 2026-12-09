@@ -5,6 +5,7 @@
  * `src/config/features.ts`. Raw DTOs are mapped to UI models here so components never see
  * backend field quirks.
  */
+import type { AccessDto } from '@/api/billing';
 import { apiClient } from '@/api/client';
 
 // ---------- Current user ----------
@@ -23,6 +24,8 @@ export interface CurrentUserDto {
   college: { id: string; code: string; name: string } | null;
   /** ISO-8601 UTC, possibly with fractional seconds: parse with `new Date()`, never a fixed format. */
   createdAt: string;
+  /** From P8a (contract §14.1); missing on an older backend. */
+  access?: AccessDto | null;
 }
 
 /** Allowed even while the password must be changed (contract §1.6). `no-store` on the server. */

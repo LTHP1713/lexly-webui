@@ -36,9 +36,13 @@ export const ErrorCode = {
   INDEX_RUN_IN_PROGRESS: 'INDEX_RUN_IN_PROGRESS',
   /**
    * 402, from P8a: an S_STUDENT without a trial or plan called a gated endpoint (tutor, Vocab,
-   * Maxims; contract §14.1). Shown as a plain error until F8a's `PlanGate` handles it.
+   * Maxims; contract §14.1). The gated screens show `PlanGate` in its place (F8a.4).
    */
   PLAN_REQUIRED: 'PLAN_REQUIRED',
+  /** 503: no payment gateway is configured, so checkout can't start (contract §14.2). */
+  PAYMENTS_UNAVAILABLE: 'PAYMENTS_UNAVAILABLE',
+  /** 409: the plan was deactivated or unpriced meanwhile. */
+  PLAN_NOT_AVAILABLE: 'PLAN_NOT_AVAILABLE',
   /** Client-side: the request never reached the server. */
   NETWORK_ERROR: 'NETWORK_ERROR',
   /** Client-side: an upload or download was cancelled through its `AbortSignal`. */
@@ -71,6 +75,8 @@ const MESSAGES: Partial<Record<string, string>> = {
   AI_UNAVAILABLE: "The tutor couldn't answer just now. Your question wasn't counted.",
   INDEX_RUN_IN_PROGRESS: 'A re-index is already running.',
   PLAN_REQUIRED: 'Your trial has ended. Choose a plan to continue.',
+  PAYMENTS_UNAVAILABLE: "Online payment isn't available yet. Please try again later.",
+  PLAN_NOT_AVAILABLE: 'This plan is no longer available. The plans have been refreshed.',
 };
 
 const SERVER_TROUBLE = 'Lexly is having trouble right now. Please try again in a moment.';

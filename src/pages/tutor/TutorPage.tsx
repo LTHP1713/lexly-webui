@@ -14,6 +14,8 @@ import {
   type TutorQuota,
 } from '@/api/tutor';
 import { useAuth } from '@/auth/AuthContext';
+import { PlanGate } from '@/components/billing/PlanGate';
+import { usePlanGate } from '@/components/billing/useStudentAccess';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { LexlySpark } from '@/components/brand/Logo';
 import { ArrowLeftIcon, TrashIcon } from '@/components/icons/Icons';
@@ -87,7 +89,11 @@ export function TutorPage() {
     };
   }, []);
 
+  // `/tutor/**` is gated for an S_STUDENT whose trial or plan has ended (F8a.4); a `402` can also
+  // arrive mid-chat (a revoke), and the question goes back into the composer, kept behind the gate.
+  const gate = usePlanGate();
   const quota = useCachedQuery(queryKeys.tutor.quota, (signal) => getTutorQuota(signal), {
+    enabled: !gate.blocked,
     // Once today's questions are used, reload the quota just after it resets, so an open tab unblocks.
     refetchInterval: (data) => {
       if (!data || data.remaining > 0 || !data.resetsAt) return false;
@@ -95,6 +101,7 @@ export function TutorPage() {
       return Number.isNaN(left) ? false : Math.max(left + 1000, 5000);
     },
   });
+  const blocked = gate.blocked || (quota.status === 'error' && hasCode(quota.error, 'PLAN_REQUIRED'));
   const quotaData = quota.status === 'success' ? quota.data : null;
   // The server's quota decides; the flag only covers a quota that never loaded.
   const exhausted = quotaData !== null ? quotaData.remaining <= 0 : quotaBlocked;
@@ -142,6 +149,11 @@ export function TutorPage() {
         setQuotaBlocked(true);
         setAnnouncement('');
         void queryClient.invalidateQueries({ queryKey: queryKeys.tutor.quota });
+      } else if (hasCode(err, 'PLAN_REQUIRED')) {
+        setPending(null);
+        restoreDraft(question);
+        setAnnouncement('');
+        gate.refuse();
       } else if (hasCode(err, 'NOT_FOUND') && target !== null) {
         setPending(null);
         restoreDraft(question);
@@ -223,81 +235,92 @@ export function TutorPage() {
         )}
       </div>
 
-      <div className={tutorStyles.layout}>
-        {wide && listPane}
-        {!wide && showList ? (
-          listPane
-        ) : (
-          <section className={tutorStyles.threadPane} aria-labelledby="tutor-thread-title">
-            {!wide && (
-              <button type="button" className={tutorStyles.backButton} onClick={() => setShowList(true)}>
-                <ArrowLeftIcon size={18} />
-                All chats
-              </button>
-            )}
-            {conversationId ? (
-              <ConversationThread
-                conversationId={conversationId}
-                pending={pendingHere}
-                onRetry={(p) => void send(p.question, p.conversationId)}
-                onEdit={(p) => {
-                  setPending(null);
-                  restoreDraft(p.question);
-                  composerRef.current?.focus();
-                }}
-                onNewChat={startNewChat}
-              />
-            ) : (
-              <NewChatThread
-                pending={pendingHere}
-                onRetry={(p) => void send(p.question, p.conversationId)}
-                onEdit={(p) => {
-                  setPending(null);
-                  restoreDraft(p.question);
-                  composerRef.current?.focus();
-                }}
-                onExample={(text) => {
-                  setDraft(text);
-                  setDraftError(null);
-                  composerRef.current?.focus();
-                }}
-              />
-            )}
+      {blocked ? (
+        <PlanGate
+          feature="The AI tutor"
+          note={draft.trim() ? 'Your question is kept and will be in the box when you come back.' : undefined}
+          onUnlocked={() => {
+            gate.unlock();
+            quota.retry();
+          }}
+        />
+      ) : (
+        <div className={tutorStyles.layout}>
+          {wide && listPane}
+          {!wide && showList ? (
+            listPane
+          ) : (
+            <section className={tutorStyles.threadPane} aria-labelledby="tutor-thread-title">
+              {!wide && (
+                <button type="button" className={tutorStyles.backButton} onClick={() => setShowList(true)}>
+                  <ArrowLeftIcon size={18} />
+                  All chats
+                </button>
+              )}
+              {conversationId ? (
+                <ConversationThread
+                  conversationId={conversationId}
+                  pending={pendingHere}
+                  onRetry={(p) => void send(p.question, p.conversationId)}
+                  onEdit={(p) => {
+                    setPending(null);
+                    restoreDraft(p.question);
+                    composerRef.current?.focus();
+                  }}
+                  onNewChat={startNewChat}
+                />
+              ) : (
+                <NewChatThread
+                  pending={pendingHere}
+                  onRetry={(p) => void send(p.question, p.conversationId)}
+                  onEdit={(p) => {
+                    setPending(null);
+                    restoreDraft(p.question);
+                    composerRef.current?.focus();
+                  }}
+                  onExample={(text) => {
+                    setDraft(text);
+                    setDraftError(null);
+                    composerRef.current?.focus();
+                  }}
+                />
+              )}
 
-            <p role="status" aria-live="polite" className={styles.visuallyHidden}>
-              {announcement}
-            </p>
-            {notice && (
-              <p role="alert" className={styles.notice}>
-                {notice}
+              <p role="status" aria-live="polite" className={styles.visuallyHidden}>
+                {announcement}
               </p>
-            )}
-            {exhausted && (
-              <p role="status" className={tutorStyles.quotaBanner}>
-                You&rsquo;ve used today&rsquo;s {quotaData?.limit ?? 10} questions. They reset at midnight India time (
-                {formatResetsAt(quotaData?.resetsAt ?? null)}).
+              {notice && (
+                <p role="alert" className={styles.notice}>
+                  {notice}
+                </p>
+              )}
+              {exhausted && (
+                <p role="status" className={tutorStyles.quotaBanner}>
+                  You&rsquo;ve used today&rsquo;s {quotaData?.limit ?? 10} questions. They reset at midnight India time (
+                  {formatResetsAt(quotaData?.resetsAt ?? null)}).
+                </p>
+              )}
+              <Composer
+                textareaRef={composerRef}
+                value={draft}
+                error={draftError}
+                disabled={exhausted}
+                sending={sending}
+                onChange={(value) => {
+                  setDraft(value);
+                  if (draftError) setDraftError(null);
+                }}
+                onSubmit={submit}
+              />
+              <QuotaLine quota={quota.status === 'loading' ? 'loading' : quotaData} />
+              <p className={tutorStyles.disclaimer}>
+                Answers come only from Lexly&rsquo;s library and study material and may be incomplete. Check the cited
+                sources.
               </p>
-            )}
-            <Composer
-              textareaRef={composerRef}
-              value={draft}
-              error={draftError}
-              disabled={exhausted}
-              sending={sending}
-              onChange={(value) => {
-                setDraft(value);
-                if (draftError) setDraftError(null);
-              }}
-              onSubmit={submit}
-            />
-            <QuotaLine quota={quota.status === 'loading' ? 'loading' : quotaData} />
-            <p className={tutorStyles.disclaimer}>
-              Answers come only from Lexly&rsquo;s library and study material and may be incomplete. Check the cited
-              sources.
-            </p>
-          </section>
-        )}
-      </div>
+            </section>
+          )}
+        </div>
+      )}
       {toast.element}
     </>
   );
