@@ -117,6 +117,17 @@ export const queryKeys = {
     admin: (filters: object) => ['libraryNotes', 'admin', filters] as const,
     adminCategories: ['libraryNotes', 'admin', 'categories'] as const,
   },
+  /** Trial and billing (F8a): a purchase or an admin write refreshes the whole area. */
+  billing: {
+    all: ['billing'] as const,
+    plans: ['billing', 'plans'] as const,
+    me: ['billing', 'me'] as const,
+    payments: (page: number) => ['billing', 'payments', page] as const,
+    adminAll: ['superadmin', 'billing'] as const,
+    adminPlans: ['superadmin', 'billing', 'plans'] as const,
+    adminSubscriptions: (filters: object) => ['superadmin', 'billing', 'subscriptions', filters] as const,
+    adminPayments: (filters: object) => ['superadmin', 'billing', 'payments', filters] as const,
+  },
   library: {
     acts: ['library', 'acts'] as const,
     caseLawCount: ['library', 'caselaws', 'count'] as const,

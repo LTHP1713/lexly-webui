@@ -9,9 +9,9 @@
  * Ending the trial writes to the **local** Postgres through `docker exec` (`E2E_DB_CONTAINER`,
  * default `lexly-postgres-1`). Never point this at a hosted database. Desktop only: stateful.
  */
-import { execFileSync } from 'node:child_process'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { API, docx, login, loginAndSettle, pdf } from './api'
+import { endTrial } from './db'
 import { SUPERADMIN, expectNoAxeViolations, expectNoHorizontalScroll, logOut, signInWithEmail, superadminSignIn } from './support'
 
 const STAMP = Date.now().toString(36).toLowerCase()
@@ -22,7 +22,6 @@ const STUDENT_EMAIL = `f5d.student.${STAMP}@example.com`
 const STUDENT_PASSWORD = 'student-pass-1'
 const COLLEGE_CODE = `F5D${STAMP}`.toUpperCase().slice(0, 20)
 const PASSWORD = 'my-own-pass-123'
-const DB_CONTAINER = process.env.E2E_DB_CONTAINER ?? 'lexly-postgres-1'
 
 test.describe.configure({ mode: 'serial' })
 test.skip(({ viewport }) => (viewport?.width ?? 0) < 1024, 'stateful flow: desktop only')
@@ -164,23 +163,7 @@ test('an S_STUDENT finds both by category, views the PDF and downloads the DOCX'
 })
 
 test('with the trial ended, library notes stay open while Vocab needs a plan', async ({ page, request }) => {
-  try {
-    execFileSync('docker', [
-      'exec',
-      DB_CONTAINER,
-      'psql',
-      '-U',
-      'lexly',
-      '-d',
-      'lexly',
-      '-v',
-      'ON_ERROR_STOP=1',
-      '-c',
-      `update users set trial_ends_at = now() - interval '1 day', paid_until = null where email = '${STUDENT_EMAIL}'`,
-    ])
-  } catch (error) {
-    test.skip(true, `Couldn't end the trial in ${DB_CONTAINER} (local Postgres through docker): ${String(error)}`)
-  }
+  endTrial(STUDENT_EMAIL)
 
   const token = await login(request, { email: STUDENT_EMAIL, password: STUDENT_PASSWORD })
   expect(token).not.toBeNull()

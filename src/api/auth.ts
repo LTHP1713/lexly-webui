@@ -1,3 +1,4 @@
+import { NO_ACCESS_INFO, toAccess } from '@/api/billing';
 import { apiClient, logoutSession, refreshSession } from '@/api/client';
 import { getCurrentUser, type CurrentUserDto } from '@/api/users';
 import { toRole } from '@/auth/roles';
@@ -45,6 +46,7 @@ export function toSessionUser(me: CurrentUserDto): SessionUser {
     mustChangePassword: me.mustChangePassword === true,
     loginId: me.loginId?.trim() || null,
     college: me.college ?? null,
+    access: toAccess(me.access),
   };
 }
 
@@ -60,6 +62,7 @@ function userFromAuthResponse(res: AuthResponse): SessionUser {
     mustChangePassword: res.mustChangePassword === true,
     loginId: null,
     college: null,
+    access: NO_ACCESS_INFO,
   };
 }
 
@@ -114,6 +117,19 @@ export async function changePassword(input: ChangePasswordInput): Promise<void> 
 }
 
 export const logout = logoutSession;
+
+/**
+ * After a purchase, or **Check again** on `PlanGate` (plan F8a.2): the access token carries
+ * `accessUntil`, so a new one is fetched first (`/auth/refresh`, under the shared refresh lock),
+ * then `/users/me` for the new `access`. Resolves with the updated user, or null when the session
+ * ended (the refresh already cleared it). Other failures throw, and the session is unchanged.
+ */
+export async function refreshAccess(): Promise<SessionUser | null> {
+  if (!(await refreshSession())) return null;
+  const user = toSessionUser(await getCurrentUser());
+  sessionStore.updateUser(user);
+  return user;
+}
 
 let bootstrap: Promise<void> | null = null;
 

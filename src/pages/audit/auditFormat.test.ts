@@ -93,6 +93,27 @@ describe('auditSummary (UI spec F1.10)', () => {
     );
   });
 
+  it('summarises billing events in rupees (F8a.8)', () => {
+    const billing = { college: null, actor: null };
+    expect(
+      auditSummary(
+        event({ action: 'BILLING_PLAN_UPDATED', entityType: 'BILLING_PLAN', ...billing, details: { code: 'MONTHLY', pricePaise: 49900, active: true } }),
+      ),
+    ).toBe('MONTHLY · ₹499 · Active');
+    expect(auditSummary(event({ action: 'BILLING_PLAN_UPDATED', details: { code: 'ANNUAL', pricePaise: null, active: false } }))).toBe(
+      'ANNUAL · No price · Inactive',
+    );
+    expect(auditSummary(event({ action: 'PAYMENT_SUCCEEDED', details: { planCode: 'MONTHLY', amountPaise: 49900, applied: true } }))).toBe(
+      'MONTHLY · ₹499',
+    );
+    expect(auditSummary(event({ action: 'PAYMENT_REVIEW_FLAGGED', details: { reason: 'TIMED_OUT', amountPaise: 49900 } }))).toBe(
+      'No answer in 72 hours · ₹499',
+    );
+    expect(auditSummary(event({ action: 'PAYMENT_REVIEW_RESOLVED', details: { reason: 'CHARGEBACK' } }))).toBe('CHARGEBACK');
+    expect(auditSummary(event({ action: 'BILLING_REVOKED', details: { userId: 'u9' } }))).toBe('Subscription revoked');
+    expect(actionLabel('PAYMENT_REVIEW_FLAGGED')).toBe('Payment flagged');
+  });
+
   it('shows a dash for missing fields and unknown actions', () => {
     expect(auditSummary(event({ action: 'PASSWORD_RESET' }))).toBe('—');
     expect(auditSummary(event({ action: 'SOMETHING_NEW' }))).toBe('—');

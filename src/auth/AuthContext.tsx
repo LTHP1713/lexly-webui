@@ -7,6 +7,8 @@ interface AuthContextValue extends SessionSnapshot {
   login: (input: authApi.LoginInput) => Promise<void>;
   changePassword: (input: authApi.ChangePasswordInput) => Promise<void>;
   logout: () => Promise<void>;
+  /** `/auth/refresh` + `/users/me`, so the token and `user.access` follow a purchase (F8a.2). */
+  refreshAccess: typeof authApi.refreshAccess;
   /** The login screen has shown why the last session ended; don't show it again. */
   acknowledgeEndReason: () => void;
 }
@@ -29,6 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login: authApi.login,
         changePassword: authApi.changePassword,
         logout: authApi.logout,
+        refreshAccess: authApi.refreshAccess,
         acknowledgeEndReason: sessionStore.acknowledgeEndReason,
       }}
     >

@@ -23,7 +23,7 @@
 | F5b | Vocab & Maxims | **Done** 2026-10-26 |
 | F5c | Subject notes | **Done** 2026-12-01: `e2e/f5c-notes.spec.ts` written, passes against backend `main` |
 | F5d | Library notes | **Done** 2026-12-09: `/library-notes` (S_STUDENT, free) and `/admin/library-notes`; e2e passes against backend `main` |
-| F8a | Trial, plans & billing | Not started (backend LIVE) |
+| F8a | Trial, plans & billing | **Done** 2026-12-09: access banner, `PlanGate` on the tutor, Vocab and Maxims, `/plans`, `/billing`, `/admin/billing` (plans, subscriptions, payments review); no auto-renew; e2e passes against backend `main` with the gateway off |
 | F8b | Checkout & hardening | Not started (backend adapter merged, gateway off) |
 | F6a | C_ADMIN analytics (Sync) | Not started (backend not built; contract §12a PROPOSED) |
 | F6a-2, F6b | Rankings; AI analysis | Optional after launch |
@@ -31,18 +31,20 @@
 
 ## 2. What a user can do today, per role
 
-- **SUPERADMIN:** colleges and their C_ADMINs; acts, sections and case laws (edit, link, bulk JSON import); audit log; tutor re-index and AI spend; Overview home.
+- **SUPERADMIN:** colleges and their C_ADMINs; acts, sections and case laws (edit, link, bulk JSON import); library notes; plan prices, revoking a plan and the payments review (billing); audit log; tutor re-index and AI spend; Overview home.
 - **C_ADMIN:** users (add, edit, reset, remove, CSV/XLSX import), subjects and professor mapping, notes (metadata, delete), audit log; Overview home.
 - **C_PROFESSOR:** assessment drafts, publish, submissions grid, answer review with the PDF, draft and approve grades, subject notes (upload, edit, replace, delete); Teaching desk home.
 - **C_STUDENT:** assessments with per-question upload and submit, results, subject notes (view, download); My studies home.
-- **S_STUDENT:** the Library (bare acts, sections, case laws, search), Vocab & Maxims, the tutor; Study hub home. No trial, plan or billing screens yet: the backend gates the tutor, Vocab, Maxims and library notes with `402 PLAN_REQUIRED` once the trial ends, and the webui shows the generic error for it until F8a.
+- **S_STUDENT:** the Library (bare acts, sections, case laws, search), library notes (free), Vocab & Maxims, the tutor; Study hub home. A 3-day trial with a countdown banner; once it ends the tutor, Vocab and Maxims show `PlanGate`. Plans (Buy answers "not available yet" until the gateway is on and Step 5 adds the redirect) and Plan & billing.
 - **Every role:** the tutor, the Library, Vocab & Maxims, Profile, change password.
 
 ## 3. Last recorded checks
 
 | Check | Result | When, on what |
 |---|---|---|
-| Lint, build, unit tests | Lint clean (one older warning), build passes, 304 tests pass | F5c build `5f02340`, 2026-11-02; lint re-run clean on `master` 2026-12-01 |
+| Lint, build, unit tests | Lint clean (one older warning), build passes, 352 tests pass (a few time out under full load; they pass alone) | 2026-12-09, branch `feature/f8a-billing` |
+| `e2e/f8a-billing.spec.ts` | 6 passed (desktop) | 2026-12-09, backend `main` `0f6abd2` on local Postgres, gateway off |
+| `e2e/f5d-library-notes.spec.ts`, F0, F1, F5a, F5b | Passed (F1's C_ADMIN tab list corrected) | 2026-12-09, same setup |
 | `e2e/f3-assessments.spec.ts`, `e2e/f4-grading.spec.ts` | 11 passed (desktop; the phone project skips these stateful specs) | 2026-12-01, `master` + branch `test/close-out-f4-f5a-f5c`, backend `c83aebb` on local Postgres |
 | `e2e/f5c-notes.spec.ts` | 7 passed | 2026-12-01, same setup |
 | `e2e/f5a-tutor.spec.ts` | 3 passed (re-index test in one run, setup + student test in the next) | 2026-12-01, same setup, AI service `225699d` on OpenAI |
@@ -55,12 +57,11 @@
 ## 4. Gaps and risks
 
 - **Backend local config:** running `lexly-backend` from its root uses hosted Supabase and the PhonePe sandbox. Override both before any e2e (CLAUDE.md).
-- **Stale `402` handling:** until F8a, an S_STUDENT whose trial ended sees a generic error on the tutor, Vocab and Maxims instead of a plan screen.
 - **No public pages:** no terms, privacy, refund, contact or landing page; `/` redirects to sign-in.
 - **No password recovery for S_STUDENTs** (E3): no backend endpoint yet.
-- **Tests:** `tutor.test.tsx` and `subjects.test.tsx` time out under load now and then.
-- **Contract master inconsistencies** (plan §0.6 item 8): §11d.2 says library notes aren't gated, against §14.1; §14.1 still says "or a grant"; §2.1 doesn't show `access`.
+- **Tests:** with 352 tests, a full `npm test` run times out 3-10 first-in-file tests at 5 s under load (a different set each run); the same files pass alone. Worth raising `testTimeout` or the pool settings.
+- **Contract master leftovers** (plan §0.6 item 8): §11d.2 vs §14.1 was fixed by backend PR #14; §14.1 still says "after a payment or a grant"; §2.1 doesn't show `access`.
 
 ## 5. Next
 
-`Lexly-Frontend-Delivery-Plan.md` has the steps. In short: close out F4, F5a and F5c → remove Solo → F5d → F8a → checkout → F6a → CSP and account deletion → polish → E1–E4 with the owner's inputs.
+`Lexly-Frontend-Delivery-Plan.md` has the steps. In short: ~~close out F4, F5a and F5c → remove Solo → F5d → F8a~~ (done) → checkout → F6a → CSP and account deletion → polish → E1–E4 with the owner's inputs.

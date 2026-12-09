@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { listPayments } from '@/api/billing';
 import { listColleges } from '@/api/colleges';
 import { getAiUsageDaily, listIndexRuns, type TutorIndexRun } from '@/api/tutor';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -15,7 +16,7 @@ import {
 } from '@/components/dashboard/Dashboard';
 import { cardState } from '@/components/dashboard/cardState';
 import { HomeTable } from '@/components/dashboard/HomeTable';
-import { CourthouseIcon, RefreshIcon, UsersIcon } from '@/components/icons/Icons';
+import { CardIcon, CourthouseIcon, RefreshIcon, UsersIcon } from '@/components/icons/Icons';
 import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { formatCount } from '@/lib/format';
 import { queryKeys } from '@/lib/queryClient';
@@ -27,6 +28,8 @@ import styles from '@/components/ui.module.css';
 /** The same query as the college filters, so the list is shared in the cache. */
 const COLLEGES_QUERY = { page: 0, size: 100, sort: 'name,asc' } as const;
 const ACTIVE_QUERY = { page: 0, size: 1, sort: 'name,asc', active: true } as const;
+/** The Payments tab's "Needs review" list, first page: shared in the cache with that tab. */
+const REVIEW_QUERY = { q: '', status: '', needsReview: true, page: 0 } as const;
 
 const RUN_LABELS: Record<TutorIndexRun['status'], string> = {
   RUNNING: 'Running',
@@ -41,7 +44,8 @@ function runDuration(run: TutorIndexRun): string {
 
 /**
  * `/admin`: the SUPERADMIN **Overview** (UI spec UR.3). AI spend for the last 30 days, colleges and
- * people across them, the tutor's last index run, the colleges table and a Re-index card. Every
+ * people across them, the tutor's last index run, payments flagged for review (F8a.7), the
+ * colleges table and a Re-index card. Every
  * number comes from an existing endpoint; each card loads and fails on its own.
  */
 export function AdminHomePage() {
@@ -52,6 +56,9 @@ export function AdminHomePage() {
   const colleges = useCachedQuery(queryKeys.colleges.list(COLLEGES_QUERY), () => listColleges(COLLEGES_QUERY));
   const active = useCachedQuery(queryKeys.colleges.list(ACTIVE_QUERY), () => listColleges(ACTIVE_QUERY));
   const runs = useCachedQuery(queryKeys.tutor.indexRuns, (signal) => listIndexRuns(signal));
+  const review = useCachedQuery(queryKeys.billing.adminPayments(REVIEW_QUERY), (signal) =>
+    listPayments({ needsReview: true, page: 0 }, signal),
+  );
 
   const collegeList = colleges.status === 'success' ? colleges.data.content : [];
   const students = collegeList.reduce((sum, c) => sum + c.counts.students, 0);
@@ -117,6 +124,15 @@ export function AdminHomePage() {
             action="Tutor index"
             icon={RefreshIcon}
             state={cardState(runs)}
+          />
+          <Placard
+            to="/admin/billing?tab=payments&review=1"
+            tone="sky"
+            value={review.status === 'success' ? formatCount(review.data.totalElements) : ''}
+            label="Payments to review"
+            action="Billing"
+            icon={CardIcon}
+            state={cardState(review)}
           />
         </PlacardGroup>
       </DashboardRow>

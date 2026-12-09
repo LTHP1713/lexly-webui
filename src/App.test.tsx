@@ -87,7 +87,7 @@ describe('role areas', () => {
     expect(router.state.location.pathname).toBe('/dashboard');
   });
 
-  it('gives the super admin Colleges, Content, Audit, Tutor and Library, plus Overview in the sidebar', async () => {
+  it('gives the super admin Colleges, Content, Billing, Audit, Tutor and Library, plus Overview in the sidebar', async () => {
     signedInAs({ role: 'SUPERADMIN' });
     await renderAt('/');
     const [sidebar, tabs] = await screen.findAllByRole('navigation', { name: 'Primary' });
@@ -96,6 +96,7 @@ describe('role areas', () => {
       'Overview',
       'Colleges',
       'Content',
+      'Billing',
       'Audit',
       'Tutor',
       'Library',

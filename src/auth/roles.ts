@@ -6,6 +6,7 @@
 import type { ComponentType } from 'react';
 import {
   BookIcon,
+  CardIcon,
   ChecklistIcon,
   ClockIcon,
   CourthouseIcon,
@@ -61,6 +62,9 @@ const AREAS: { prefix: string; roles: readonly Role[] }[] = [
   { prefix: '/student', roles: ['C_STUDENT'] },
   { prefix: '/dashboard', roles: ['S_STUDENT'] },
   { prefix: '/library-notes', roles: ['S_STUDENT'] },
+  // Trial and billing (F8a): reached from Profile, the access banner and PlanGate, not the tab bar.
+  { prefix: '/plans', roles: ['S_STUDENT'] },
+  { prefix: '/billing', roles: ['S_STUDENT'] },
 ];
 
 function inArea(pathname: string, prefix: string) {
@@ -111,6 +115,7 @@ const NAV: Record<Role, NavItem[]> = {
       icon: DocumentIcon,
       matches: ['/admin/acts', '/admin/sections', '/admin/caselaws', '/admin/library-notes', '/admin/import'],
     },
+    { to: '/admin/billing', label: 'Billing', icon: CardIcon, matches: ['/admin/billing'] },
     { to: '/admin/audit', label: 'Audit', icon: ClockIcon, matches: ['/admin/audit'] },
     { ...TUTOR, matches: ['/tutor', '/admin/tutor'] },
     LIBRARY,
@@ -148,7 +153,8 @@ const NAV: Record<Role, NavItem[]> = {
     // Library notes (F5d), free, in the slot Solo practice left.
     { to: '/library-notes', label: 'Notes', icon: NotesIcon, matches: ['/library-notes'] },
     TUTOR,
-    { to: '/profile', label: 'Profile', icon: UserIcon, matches: ['/profile'] },
+    // Plan & billing (F8a) open from Profile, so they keep it highlighted (D10).
+    { to: '/profile', label: 'Profile', icon: UserIcon, matches: ['/profile', '/plans', '/billing'] },
   ],
 };
 
@@ -160,6 +166,8 @@ export function navFor(role: Role | null): NavItem[] {
 /** Left off the phone tab bar because it holds at most 5; they stay in the sidebar and are linked from the role's home. */
 const OFF_TAB_BAR: Partial<Record<Role, string[]>> = {
   C_ADMIN: ['/college/audit'],
+  // Linked from the Overview's "Payments to review" placard (F8a.7).
+  SUPERADMIN: ['/admin/billing'],
 };
 
 /** The phone tab bar: `navFor` minus what doesn't fit, so at most 5 items (plan §3.2, D11). */

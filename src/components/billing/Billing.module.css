@@ -1,0 +1,92 @@
+/* Trial and billing: the access banner and PlanGate (UI spec F8a.3, F8a.4). */
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--lx-radius-sm);
+  background: var(--lx-cream);
+  color: var(--lx-cream-ink);
+  font-size: 0.9rem;
+}
+
+.bannerExpired {
+  background: var(--lx-danger-soft);
+  color: var(--lx-danger-ink);
+}
+
+.bannerText {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.bannerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bannerLink {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dismiss {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: var(--lx-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.gate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  max-width: 40rem;
+  margin: 1.5rem 0;
+  padding: 1.5rem;
+  border: 1px solid var(--lx-border);
+  border-radius: var(--lx-radius);
+  background: var(--lx-card);
+  box-shadow: var(--lx-shadow);
+}
+
+.gateIcon {
+  display: inline-flex;
+  padding: 0.6rem;
+  border-radius: 999px;
+  background: var(--lx-lavender);
+  color: var(--lx-lavender-ink);
+}
+
+.gateTitle {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.gateText {
+  margin: 0;
+  color: var(--lx-muted);
+}
+
+.featureList {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.gateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

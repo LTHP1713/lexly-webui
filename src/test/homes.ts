@@ -28,8 +28,11 @@ export function mockCollegeOverview(overrides: { students?: number; professors?:
   );
 }
 
-export function mockAdminOverview(overrides: { colleges?: unknown[]; activeTotal?: number; runs?: unknown[]; usage?: unknown } = {}) {
+export function mockAdminOverview(
+  overrides: { colleges?: unknown[]; activeTotal?: number; runs?: unknown[]; usage?: unknown; toReview?: number } = {},
+) {
   server.use(
+    http.get(`${API}/superadmin/billing/payments`, () => json({ ...emptyPage, totalElements: overrides.toReview ?? 0 })),
     http.get(`${API}/superadmin/colleges`, ({ request }) => {
       const active = new URL(request.url).searchParams.get('active');
       const colleges = (overrides.colleges ?? []) as never[];

@@ -3,7 +3,9 @@ import { listCaseLaws } from '@/api/caselaws';
 import { listActs } from '@/api/content';
 import { getTutorQuota } from '@/api/tutor';
 import { listVocab } from '@/api/vocab';
+import { hasCode } from '@/api/errors';
 import { useAppLayout } from '@/components/appLayoutContext';
+import { useStudentAccess } from '@/components/billing/useStudentAccess';
 import { EmptyState, ErrorState, LoadingState } from '@/components/QueryStates';
 import {
   ActionCard,
@@ -38,8 +40,15 @@ export function HomePage() {
   const { firstName } = useAppLayout();
   const acts = useCachedQuery(queryKeys.library.acts, () => listActs());
   const caseLaws = useCachedQuery(queryKeys.library.caseLawCount, () => listCaseLaws({ page: 0, size: 1 }));
-  const quota = useCachedQuery(queryKeys.tutor.quota, (signal) => getTutorQuota(signal));
-  const vocab = useCachedQuery(queryKeys.library.vocabCount, (signal) => listVocab({ page: 0, size: 1 }, { signal }));
+  // Once the trial or plan has ended the tutor and Vocab answer 402 (F8a): their placards say
+  // "Locked" and lead to the plans instead of fetching.
+  const expired = useStudentAccess()?.status === 'EXPIRED';
+  const quota = useCachedQuery(queryKeys.tutor.quota, (signal) => getTutorQuota(signal), { enabled: !expired });
+  const vocab = useCachedQuery(queryKeys.library.vocabCount, (signal) => listVocab({ page: 0, size: 1 }, { signal }), {
+    enabled: !expired,
+  });
+  const quotaLocked = expired || (quota.status === 'error' && hasCode(quota.error, 'PLAN_REQUIRED'));
+  const vocabLocked = expired || (vocab.status === 'error' && hasCode(vocab.error, 'PLAN_REQUIRED'));
   const actList = acts.status === 'success' ? acts.data : [];
 
   return (
@@ -85,22 +94,28 @@ export function HomePage() {
             state={cardState(caseLaws)}
           />
           <Placard
-            to="/tutor"
+            to={quotaLocked ? '/plans' : '/tutor'}
             tone="cream"
-            value={quota.status === 'success' ? `${formatCount(quota.data.remaining)} of ${formatCount(quota.data.limit)}` : ''}
+            value={
+              quotaLocked
+                ? 'Locked'
+                : quota.status === 'success'
+                  ? `${formatCount(quota.data.remaining)} of ${formatCount(quota.data.limit)}`
+                  : ''
+            }
             label="Tutor questions left today"
-            action="Tutor"
+            action={quotaLocked ? 'See plans' : 'Tutor'}
             icon={SparkIcon}
-            state={cardState(quota)}
+            state={quotaLocked ? undefined : cardState(quota)}
           />
           <Placard
-            to="/vocab"
+            to={vocabLocked ? '/plans' : '/vocab'}
             tone="sky"
-            value={vocab.status === 'success' ? formatCount(vocab.data.totalElements) : ''}
+            value={vocabLocked ? 'Locked' : vocab.status === 'success' ? formatCount(vocab.data.totalElements) : ''}
             label="Legal terms"
-            action="Glossary"
+            action={vocabLocked ? 'See plans' : 'Glossary'}
             icon={LayersIcon}
-            state={cardState(vocab)}
+            state={vocabLocked ? undefined : cardState(vocab)}
           />
         </PlacardGroup>
       </DashboardRow>

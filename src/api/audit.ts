@@ -33,6 +33,13 @@ export const AUDIT_ACTIONS = [
   'NOTE_DELETED',
   'SOLO_PLAN_CHANGED',
   'SOLO_QUOTA_RESET',
+  // Trial and billing (P8a, contract §14.4).
+  'BILLING_PLAN_UPDATED',
+  'BILLING_REVOKED',
+  'PAYMENT_SUCCEEDED',
+  'PAYMENT_REVIEW_FLAGGED',
+  'PAYMENT_REVIEW_RESOLVED',
+  'SUBSCRIPTION_CANCELLED',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

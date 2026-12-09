@@ -12,6 +12,7 @@
  * A page load therefore starts in `loading`: `bootstrapSession()` in `src/api/auth.ts` calls
  * `/auth/refresh` once, and the cookie decides between `authenticated` and `anonymous`.
  */
+import type { Access } from '@/api/billing';
 import type { Role } from '@/auth/roles';
 
 export interface SessionCollege {
@@ -35,6 +36,11 @@ export interface SessionUser {
   loginId: string | null;
   /** For the three college roles; null otherwise. */
   college: SessionCollege | null;
+  /**
+   * The S_STUDENT's trial and plan (contract §14.1); `NONE` for every other role. Read it through
+   * `accessStatusAt`, since a trial can end while the tab is open. UI only: the server gates.
+   */
+  access: Access;
 }
 
 export type SessionStatus = 'loading' | 'authenticated' | 'anonymous';
@@ -93,6 +99,11 @@ export const sessionStore = {
    */
   setAccessToken(next: string) {
     accessToken = next;
+  },
+
+  /** A fresh `GET /users/me` for the same session (after a purchase or **Check again**). */
+  updateUser(user: SessionUser) {
+    if (snapshot.status === 'authenticated') publish({ ...snapshot, user });
   },
 
   /** A `403 PASSWORD_CHANGE_REQUIRED` arrived: the guards send the user to `/change-password`. */

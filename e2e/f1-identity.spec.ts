@@ -104,7 +104,7 @@ test('the college admin is forced to change the password, then lands on /college
   await expect(page).toHaveURL(/\/college$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
   await expect(page.getByText(`E2E College ${STAMP}`, { exact: true })).toBeVisible()
-  await expect(page.locator('nav[aria-label="Primary"]').last().getByRole('link', { includeHidden: true })).toHaveText(['Users', 'Subjects', 'Audit', 'Tutor', 'Library'])
+  await expect(page.locator('nav[aria-label="Primary"]').last().getByRole('link', { includeHidden: true })).toHaveText(['Users', 'Subjects', 'Notes', 'Tutor', 'Library'])
   await expectNoAxeViolations(page)
 
   // Own college only; no college filter.

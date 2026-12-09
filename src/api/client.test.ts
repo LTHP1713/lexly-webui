@@ -17,6 +17,7 @@ const user: SessionUser = {
   mustChangePassword: false,
   loginId: null,
   college: null,
+  access: { status: 'NONE', trialEndsAt: null, paidUntil: null, accessUntil: null },
 };
 
 function signIn(token = 'old-token') {
