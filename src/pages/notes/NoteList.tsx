@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import type { Page } from '@/api/content';
-import type { SubjectNote } from '@/api/notes';
+import type { NoteBase } from '@/api/notes';
 import type { Subject } from '@/api/subjects';
 import type { QueryResult } from '@/hooks/useApiQuery';
 import { Pagination } from '@/components/Pagination';
@@ -45,18 +45,18 @@ export function SubjectFilter({
  * (`aria-busy`) while another loads, a polite result count, and Previous / Next. `empty` shows
  * for a page without notes; `children` renders the notes of one page.
  */
-export function NoteResults({
+export function NoteResults<T extends NoteBase>({
   results,
   page,
   onPage,
   empty,
   children,
 }: {
-  results: QueryResult<Page<SubjectNote>>;
+  results: QueryResult<Page<T>>;
   page: number;
   onPage: (page: number) => void;
   empty: ReactNode;
-  children: (notes: SubjectNote[]) => ReactNode;
+  children: (notes: T[]) => ReactNode;
 }) {
   const data = results.status === 'success' ? results.data : results.status === 'loading' ? results.staleData : undefined;
   // Past the last page (the last note of the final page was deleted, or a stale `?page=`): go to the last page.

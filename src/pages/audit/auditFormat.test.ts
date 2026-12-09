@@ -79,6 +79,20 @@ describe('auditSummary (UI spec F1.10)', () => {
     );
   });
 
+  it('summarises subject notes by file name, and library notes with their category (F5c, F5d.3)', () => {
+    const subject = { entityType: 'SUBJECT_NOTE', details: { subjectId: 's1', fileName: 'lecture-4.pdf' } };
+    expect(auditSummary(event({ action: 'NOTE_UPLOADED', ...subject }))).toBe('Note lecture-4.pdf shared');
+    expect(auditSummary(event({ action: 'NOTE_REPLACED', ...subject }))).toBe('Note file replaced with lecture-4.pdf');
+
+    const library = { entityType: 'LIBRARY_NOTE', college: null, details: { category: 'Torts', fileName: 'negligence.pdf' } };
+    expect(auditSummary(event({ action: 'NOTE_UPLOADED', ...library }))).toBe('Library note negligence.pdf added · Torts');
+    expect(auditSummary(event({ action: 'NOTE_REPLACED', ...library }))).toBe('Library note file replaced with negligence.pdf · Torts');
+    expect(auditSummary(event({ action: 'NOTE_DELETED', ...library }))).toBe('Library note negligence.pdf deleted · Torts');
+    expect(auditSummary(event({ action: 'NOTE_DELETED', entityType: 'LIBRARY_NOTE', details: { fileName: 'x.pdf' } }))).toBe(
+      'Library note x.pdf deleted',
+    );
+  });
+
   it('shows a dash for missing fields and unknown actions', () => {
     expect(auditSummary(event({ action: 'PASSWORD_RESET' }))).toBe('—');
     expect(auditSummary(event({ action: 'SOMETHING_NEW' }))).toBe('—');

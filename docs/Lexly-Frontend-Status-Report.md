@@ -22,7 +22,7 @@
 | UR | UI refresh (shell, role homes, brand) | **Done** (PR #7, 2026-10-22) |
 | F5b | Vocab & Maxims | **Done** 2026-10-26 |
 | F5c | Subject notes | **Done** 2026-12-01: `e2e/f5c-notes.spec.ts` written, passes against backend `main` |
-| F5d | Library notes | Not started (backend LIVE) |
+| F5d | Library notes | **Done** 2026-12-09: `/library-notes` (S_STUDENT, free) and `/admin/library-notes`; e2e passes against backend `main` |
 | F8a | Trial, plans & billing | Not started (backend LIVE) |
 | F8b | Checkout & hardening | Not started (backend adapter merged, gateway off) |
 | F6a | C_ADMIN analytics (Sync) | Not started (backend not built; contract §12a PROPOSED) |

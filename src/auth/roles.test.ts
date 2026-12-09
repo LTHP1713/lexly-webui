@@ -40,7 +40,7 @@ describe('canOpen', () => {
 
 describe('navFor', () => {
   it('keeps S_STUDENT’s existing tabs and gives other roles the Library', () => {
-    expect(navFor('S_STUDENT').map((i) => i.label)).toEqual(['Home', 'Bare Acts', 'Tutor', 'Profile']);
+    expect(navFor('S_STUDENT').map((i) => i.label)).toEqual(['Home', 'Bare Acts', 'Notes', 'Tutor', 'Profile']);
     for (const role of ROLES.filter((r) => r !== 'S_STUDENT')) {
       expect(navFor(role).map((i) => i.label)).toContain('Library');
     }
@@ -60,11 +60,20 @@ describe('navFor', () => {
     }
   });
 
-  it('gives Notes to the three college roles only', () => {
+  it('gives subject Notes to the three college roles and library Notes to S_STUDENT', () => {
     for (const role of ROLES) {
-      const hasNotes = navFor(role).some((i) => i.label === 'Notes');
-      expect(hasNotes).toBe(role === 'C_ADMIN' || role === 'C_PROFESSOR' || role === 'C_STUDENT');
+      const notes = navFor(role).find((i) => i.label === 'Notes');
+      if (role === 'C_ADMIN' || role === 'C_PROFESSOR' || role === 'C_STUDENT') expect(notes?.to).toMatch(/\/notes$/);
+      else if (role === 'S_STUDENT') expect(notes?.to).toBe('/library-notes');
+      else expect(notes).toBeUndefined();
     }
+  });
+
+  it('keeps library notes to S_STUDENT, and lights Content on the SUPERADMIN’s library notes', () => {
+    expect(canOpen('S_STUDENT', '/library-notes')).toBe(true);
+    for (const role of ROLES.filter((r) => r !== 'S_STUDENT')) expect(canOpen(role, '/library-notes')).toBe(false);
+    const content = navFor('SUPERADMIN').find((i) => i.label === 'Content')!;
+    expect(isNavItemActive(content, '/admin/library-notes')).toBe(true);
   });
 });
 
@@ -101,7 +110,7 @@ describe('sidebarFor', () => {
       'Tutor',
       'Library',
     ]);
-    expect(sidebarFor('S_STUDENT').map((i) => i.label)).toEqual(['Study hub', 'Bare Acts', 'Tutor', 'Profile']);
+    expect(sidebarFor('S_STUDENT').map((i) => i.label)).toEqual(['Study hub', 'Bare Acts', 'Notes', 'Tutor', 'Profile']);
     expect(sidebarFor(null).map((i) => i.label)).toEqual(['Library']);
     for (const role of ROLES) for (const item of sidebarFor(role)) expect(canOpen(role, item.to)).toBe(true);
   });

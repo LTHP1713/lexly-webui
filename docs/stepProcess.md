@@ -12,7 +12,7 @@ Live tracker for the work in hand. The steps come from `Lexly-Frontend-Delivery-
 
 ## Now
 
-**Current step:** Step 2 done, PR open (branch `chore/remove-solo-practice`). **Next:** Step 3. Proposal 9 is done in the backend (PR #13, merged to `main` at `4254c49`).
+**Current step:** Step 3 done, PR open (branch `feature/f5d-library-notes`). **Next:** Step 4. Proposal 9 is done in the backend (PR #13, merged to `main` at `4254c49`).
 
 | Task | Status | Notes |
 |---|---|---|
@@ -65,8 +65,8 @@ Step numbers are IDs and keep their meaning in the delivery plan; this is the or
 |---|---|---|---|---|
 | 0 | Test environment (local DB, gateway off, AI service on OpenAI, Chromium path) | Done 2026-12-01 | — | Backend on local Postgres, gateway off, UTC, AI on |
 | 1 | Close out F4, F5a, F5c (Feature 2) | Done 2026-12-01 | `test/close-out-f4-f5a-f5c`, PR #15 merged | |
-| 2 | Remove Solo practice (Feature 3) | Done 2026-12-09 | `chore/remove-solo-practice` | Order 1. PR open |
-| 3 | Library notes, F5d (Feature 4) | Not started | — | Order 2. UI spec first. Free for S_STUDENT; backend gate change needed |
+| 2 | Remove Solo practice (Feature 3) | Done 2026-12-09 | `chore/remove-solo-practice`, PR #16 merged | Order 1 |
+| 3 | Library notes, F5d (Feature 4) | Done 2026-12-09 | `feature/f5d-library-notes` | Order 2. PR open. Free for S_STUDENT (backend PR #14 merged) |
 | 4 | Trial, plans and billing, F8a (Feature 5) | Not started | — | Order 3. No auto-renew. `TIMED_OUT` label. DB seed helper for e2e |
 | 5 | Checkout and return page, F8b.1 (Feature 6) | Not started | — | Order 4. Against mocks; support address placeholder |
 | 6 | C_ADMIN analytics, F6a (Feature 7) | Not started | — | Order 7. Waits for backend 6a or an agreed §12a |
@@ -86,6 +86,17 @@ Step numbers are IDs and keep their meaning in the delivery plan; this is the or
 ## Current step checklist
 
 Copy the next step's tasks here when it starts, and tick them as you go.
+
+### Step 3 — Library notes (F5d)
+
+- [x] Backend: library notes ungated (`lexly-backend` PR #14, merged `0f6abd2`); contract re-copied (2026-12-09)
+- [x] UI spec F5d written (2026-12-09)
+- [x] `src/api/libraryNotes.ts`, `queryKeys.libraryNotes`; `NoteBase` and the shared card frame, list, upload plumbing (2026-12-09)
+- [x] S_STUDENT `/library-notes` (category chips, debounced search, URL state, View / Download) and the **Notes** tab (2026-12-09)
+- [x] SUPERADMIN `/admin/library-notes` under Content: upload with category suggestions, edit, replace, delete (2026-12-09)
+- [x] `LIBRARY_NOTE` audit summaries (2026-12-09)
+- [x] Unit tests; `e2e/f5d-library-notes.spec.ts` 6/6; F0 and F5c e2e re-run (2026-12-09)
+- [x] Commit and open a PR (2026-12-09)
 
 ### Step 2 — Remove Solo practice
 
@@ -125,7 +136,6 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 | 2026-11-02 | Support address for refunds | Owner |
 | 2026-12-01 | Public landing page at `/` (new screen) | Owner decision |
 | 2026-12-01 | Backend contract inconsistencies (plan §0.6 item 8) | Backend repo |
-| 2026-12-09 | Ungate library notes: remove `/api/v1/library-notes` from `PlanRequiredFilter.GATED_PREFIXES` and fix contract §11d.2/§14.1 to match | Backend repo (before Step 3's e2e checks an expired student) |
 | 2026-12-09 | Delivery plan and implementation plan still list auto-renew (F8a.5–F8a.6), gated library notes and the old step order | Docs follow-up |
 
 ---
@@ -134,6 +144,7 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 
 Newest first, one line each.
 
+- 2026-12-09: Step 3 Done; F5d built, library notes free (backend PR #14), F5d e2e 6/6, F0 4/4, F5c 6/6. Backend restarted on `main` `0f6abd2` (V26 applied locally).
 - 2026-12-09: Step 2 Done; `/practice` removed and Not Found, F0 e2e 4/4 (2 skipped as before).
 - 2026-12-09: Proposal 9 accepted and merged in the backend (PR #13, `TIMED_OUT`, V26); contract re-copied.
 - 2026-12-09: Step order re-checked against backend `main`; new execution order. Owner: library notes free for S_STUDENT, auto-renew removed from F8a; proposal 9 open.

@@ -57,7 +57,7 @@ test('a new solo student gets the student nav and is kept out of admin', async (
   await expect(page.getByRole('heading', { level: 1, name: 'Study hub' })).toBeVisible()
   await expect(page.getByText(/, E2E$/)).toBeVisible()
   // The phone tab bar (the sidebar adds the home item from 768px).
-  await expect(page.locator('nav[aria-label="Primary"]').last().getByRole('link', { includeHidden: true })).toHaveText(['Home', 'Bare Acts', 'Tutor', 'Profile'])
+  await expect(page.locator('nav[aria-label="Primary"]').last().getByRole('link', { includeHidden: true })).toHaveText(['Home', 'Bare Acts', 'Notes', 'Tutor', 'Profile'])
   await expectNoAxeViolations(page)
   await expectNoHorizontalScroll(page)
 

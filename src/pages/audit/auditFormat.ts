@@ -141,6 +141,15 @@ export function auditSummary(event: AuditEvent): string {
     case 'NOTE_DELETED': {
       // Only the file name is recorded (UI spec F5c audit summaries); there is no subject name.
       const name = text(d.fileName) ?? DASH;
+      if (event.entityType === 'LIBRARY_NOTE') {
+        // A library note also records its category (UI spec F5d.3).
+        const category = text(d.category);
+        const head =
+          event.action === 'NOTE_REPLACED'
+            ? `Library note file replaced with ${name}`
+            : `Library note ${name} ${event.action === 'NOTE_UPLOADED' ? 'added' : 'deleted'}`;
+        return category ? `${head} · ${category}` : head;
+      }
       if (event.action === 'NOTE_REPLACED') return `Note file replaced with ${name}`;
       return `Note ${name} ${event.action === 'NOTE_UPLOADED' ? 'shared' : 'deleted'}`;
     }

@@ -109,6 +109,14 @@ export const queryKeys = {
     student: (filters: object) => ['notes', 'student', filters] as const,
     college: (filters: object) => ['notes', 'college', filters] as const,
   },
+  /** Library notes (F5d): every write refreshes the lists and the categories of both roles. */
+  libraryNotes: {
+    all: ['libraryNotes'] as const,
+    student: (filters: object) => ['libraryNotes', 'student', filters] as const,
+    categories: ['libraryNotes', 'categories'] as const,
+    admin: (filters: object) => ['libraryNotes', 'admin', filters] as const,
+    adminCategories: ['libraryNotes', 'admin', 'categories'] as const,
+  },
   library: {
     acts: ['library', 'acts'] as const,
     caseLawCount: ['library', 'caselaws', 'count'] as const,

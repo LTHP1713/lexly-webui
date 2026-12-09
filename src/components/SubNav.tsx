@@ -30,11 +30,12 @@ export function SubNav({ label, items }: { label: string; items: SubNavItem[] })
 const CONTENT_ITEMS: { to: string; label: string; matches: string[] }[] = [
   { to: '/admin/acts', label: 'Acts', matches: ['/admin/acts', '/admin/sections'] },
   { to: '/admin/caselaws', label: 'Case laws', matches: ['/admin/caselaws'] },
+  { to: '/admin/library-notes', label: 'Library notes', matches: ['/admin/library-notes'] },
   { to: '/admin/import', label: 'Import', matches: ['/admin/import'] },
 ];
 
 /**
- * Acts · Case laws · Import on the SUPERADMIN content pages (UI spec F0.3). The section editor
+ * Acts · Case laws · Library notes · Import on the SUPERADMIN content pages (UI spec F0.3, F5d.0). The section editor
  * belongs to Acts, so Acts is also current under `/admin/sections/*`.
  */
 export function ContentSubNav() {

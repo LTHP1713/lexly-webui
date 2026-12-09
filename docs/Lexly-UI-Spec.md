@@ -178,7 +178,7 @@ These are the only roles. Backend P1 remapped the old `ADMIN` to `SUPERADMIN` an
 | F5a | AI legal tutor | **Written** | Tutor (F5a.3), Tutor admin: index and spend (F5a.4) |
 | F5b | Vocab & Maxims | **Written** | Vocab and Maxims (F5b.3), Study hub placard and S_STUDENT switch (F5b.2) |
 | F5c | Subject notes | **Written** | Nav split (F5c.0), professor notes (F5c.3), student notes (F5c.4), college notes (F5c.5), subject delete and detail (F5c.7), audit summaries (F5c.8) |
-| F5d | Library notes | Not yet (stub below) | — |
+| F5d | Library notes | **Written** | Shell and nav (F5d.0), student library notes (F5d.1), SUPERADMIN library notes (F5d.2), audit summaries (F5d.3) |
 | F8a | Trial, plans & billing | Not yet (stub below) | — |
 | F6a | C_ADMIN analytics (Sync) | Not yet | — |
 | F6a-2 | Rankings & statistics | Not yet | — |
@@ -1430,13 +1430,82 @@ Contract: §11c (LIVE, P5c; TDD §7.12). Professors share study notes (PDF, Word
 
 ---
 
+## F5d — Library notes
+
+Contract: §11d (LIVE, P5d; TDD §7.12a). The SUPERADMIN uploads study notes (PDF, Word or PowerPoint, up to 20 MB) grouped by a free-text **category** ("Torts", "Constitutional Law"). Every S_STUDENT can open them. **They are free** (owner, 2026-12-09): no trial or plan is needed, so there is no `PlanGate` here and a `402` can't happen. College roles never see library notes (the API answers `403`; their notes are F5c's subject notes). Every response is `no-store`; files are never cached (plan §9.4).
+
+F5d reuses F5c's parts: `NoteCard`, the file field and its checks and messages, Open a note (View / Download), the list (20 per page, skeletons, `aria-busy`, polite count) and the dialog patterns. Only the differences are written here.
+
+### F5d.0 Shell and nav
+
+| Item | Behaviour |
+|---|---|
+| S_STUDENT nav | The slot freed by Practice (F0.1, removed 2026-12-09; plan §0.6 proposal 7) becomes **Notes** → `/library-notes`, the document icon. Sidebar: Study hub · Bare Acts · **Notes** · Tutor · Profile. Tab bar: Home · Bare Acts · **Notes** · Tutor · Profile (5) |
+| SUPERADMIN nav | No new item. **Content** also matches `/admin/library-notes`, and the Content sub-nav becomes Acts · Case laws · **Library notes** · Import |
+| Routes | `/library-notes` in the S_STUDENT area (standard width, mobile first); `/admin/library-notes` in the SUPERADMIN area (wide). Other roles opening either are sent to their home, like every role area |
+| URL | `category`, `q` and `page` only. Never titles or file names. A category name in the URL is fine: it's a label the SUPERADMIN chose, not personal data |
+| Data refresh | Every upload, edit, replace or delete invalidates all library-note queries (`['libraryNotes']`), including the categories |
+
+**Card differences from F5c:** the top line is the `FileTypeIcon` then the **category** as a pastel chip (`--lx-mint` with its ink), no subject. The facts line is "{size} · Updated {date}" for students (who added it isn't useful to them) and "{size} · Added by {name} · Updated {date}" for the SUPERADMIN ("Added by a former admin" when `uploadedBy` is `null`).
+
+### F5d.1 Student library notes — `/library-notes`
+
+**Purpose:** find and open study notes from the Lexly library. Data: `GET /library-notes/categories`, `GET /library-notes?category=&q=&page=`, `GET /library-notes/{id}/file`. Eyebrow "Library"; H1 **Library notes**; intro (muted) "Study notes from the Lexly team, grouped by topic."
+
+**Filters:**
+- **Category chips** (a group labelled "Categories"): **All** then each category A–Z, as toggle buttons (`aria-pressed`); one is pressed at a time. They wrap on desktop and scroll sideways on phones (no wrap, no page scroll). Choosing one sets `category` and resets the page. A `category` in the URL that isn't in the list (its last note was deleted) still shows as a pressed chip, so the filtered empty state makes sense. While categories load: the **All** chip only; if they fail, the chips are hidden and the list still works (a category in the URL still filters).
+- **Search** ("Search library notes", placeholder "Search titles and descriptions", `maxLength` 100, debounced 300 ms, replaces the history entry). Resets the page.
+- **Clear filters** when either is set.
+
+**Cards:** `NoteCard` with **View** (PDF) or **Download** (Word, PowerPoint) only.
+
+**Empty states:** none at all: "No library notes yet. Check back soon."; filtered: "No notes match these filters." + **Clear filters**.
+
+**Phone (390 px):** chips in one scrolling row, search full width under them; cards full width with the open button full width.
+
+### F5d.2 SUPERADMIN library notes — `/admin/library-notes`
+
+**Purpose:** add study notes to the library and keep them current. Data: `GET /superadmin/library-notes?category=&q=&page=`, a second `GET /superadmin/library-notes?size=100` for the category suggestions (there's no categories endpoint for this role, so suggestions come from the newest 100 notes), `POST`, `PUT /{id}`, `PUT /{id}/file`, `DELETE /{id}`, `GET /{id}/file`. Content sub-nav; eyebrow "Admin" (as the other content pages); H1 **Library notes**; intro (muted) "Notes every student with a personal account can open, free." **Upload note** (primary) in the title row.
+
+**Filters:** Category select ("All categories" + the suggested categories A–Z; a URL category not in the list is kept as an option) and the search box as F5d.1. **Clear filters** when either is set.
+
+**List:** `NoteCard` per note with **View** / **Download**, then **Edit**, **Replace file** and **Delete** (from 768 px as buttons; below, one "More actions for {title}" menu).
+
+**Upload a note** (dialog, as F5c.3's upload):
+- **Category** (required, 1–100, trimmed) with suggestions from the existing categories (`<datalist>`, so a new category can be typed). The list's category filter pre-fills it.
+- **Title** (required, 1–200), **Description** (optional, ≤ 2,000), **File** (F5c file field).
+- Progress bar, **Stop upload**, and the "Discard this note?" confirm as F5c.
+- Success: toast "'{title}' added to the library.", lists and categories refetched.
+
+**Edit note** (dialog): Category (with suggestions), Title, Description. Blank description clears it. Success toast "Note updated."
+
+**Replace file** (dialog): as F5c ("Students get the new file straight away. The current file ({name}, {size}) is deleted."). Toast "File replaced."
+
+**Delete** (`ConfirmDialog`): "Delete '{title}'?"; body "Students lose access to this file. This can't be undone."; **Cancel** · **Delete note**. `204` or `404`: toast "Note deleted.", refetch.
+
+**Empty states:** none: "No library notes yet. Upload the first one." + **Upload note**; filtered: "No notes match these filters." + **Clear filters**.
+
+**Errors** (beyond F5c's file errors): `VALIDATION_ERROR` maps `category`, `title`, `description` to their fields; `NOT_FOUND` on edit, replace or delete: "This note no longer exists. The list has been refreshed." Client limits mirror `@Size`: category 100, title 200, description 2,000.
+
+### F5d.3 Audit summaries
+
+Same actions as F5c with entity `LIBRARY_NOTE`; `details` hold `category` and `fileName` (no college, so only the SUPERADMIN's audit log shows them).
+
+| Action | Summary |
+|---|---|
+| `NOTE_UPLOADED` | Library note {fileName} added · {category} |
+| `NOTE_REPLACED` | Library note file replaced with {fileName} · {category} |
+| `NOTE_DELETED` | Library note {fileName} deleted · {category} |
+
+---
+
 ## F5–F8 (not yet written)
 
 Each stub lists what the section must cover. Task IDs are the plan's.
 
 **F5 — AI evaluation UI** (contract §11; on hold with backend Phase 5): F5.1 AI Evaluate gating · F5.2 polling · F5.3 AI suggestion and flag chips · F5.4 failure and retry · F5.5 grid statuses and the AI usage tab.
 
-**F5d — Library notes** (contract §11d LIVE): S_STUDENT `/library-notes` (category chips from `GET /library-notes/categories`, search, PDF view, DOCX/PPTX download, `PlanGate` on `402`) · SUPERADMIN `/admin/library-notes` (upload with category, edit, replace file, delete) · `NOTE_*` audit summaries for entity `LIBRARY_NOTE` · the S_STUDENT tab-bar slot freed by removing Practice (plan §0.6 proposal 7).
+**F5d — Library notes**: written above (2026-12-09).
 
 **F8a — Trial, plans & billing** (contract §14 LIVE): F8a.3 access banner (trial countdown, "Starts {startsAt}" for a queued pass) · F8a.4 `PlanGate` · F8a.5 plans (Buy → `PAYMENTS_UNAVAILABLE` while the gateway is off; refund copy: none, except a payment deducted but failed) · F8a.6 billing and payment history (auto-renew hidden while `autoRenewAvailable` is `false`) · F8a.7 SUPERADMIN plans (price ≥ ₹1, activation needs a price), subscriptions (revoke only, **no grant**) and payments review (Needs review, `reviewReason`, Mark resolved).
 
@@ -1480,3 +1549,4 @@ Each stub lists what the section must cover. Task IDs are the plan's.
 | 2026-10-26 | F5b written against backend Phase 5b (contract §11b LIVE): `/vocab` and `/maxims` for every role, the Library sub-nav, the S_STUDENT Study hub placard and Vocab ⇄ Maxims switch, the letter bar (`#` bucket, roving focus, sideways scroll on phones), combined search and letter filters, count line, empty and error states. F5c written against backend Phase 5c (contract §11c LIVE): the sidebar / tab-bar split (D11) with the Notes items, the shared `NoteCard`, view (PDF) vs download (Word, PowerPoint), client file checks and copy, professor notes (upload, edit, replace, delete, owner-only), student notes, college notes (metadata and delete only), the subject delete and detail changes, `NOTE_*` audit summaries. `INVALID_FILE` copy for notes and `PLAN_REQUIRED` in §0.6. The F6/F8 stubs replaced by F8a, F6a (Sync), F6a-2 and F8b |
 | 2026-12-01 | Stubs synced with the backend at `c83aebb`: F5d stub added; F8a stub without grants and with the payments review; F7 marked deferred; F8b is a redirect with a return page; E3 and E4 stubs added |
 | 2026-12-09 | Solo practice placeholder removed (plan Feature 3): F0.1, F0.3 nav, the S_STUDENT Tutor nav line and the Study hub tutor card no longer mention Practice; the `CONVERTED` note in F2 corrected (no solo data existed; conversion ends the plan) |
+| 2026-12-09 | F5d written against backend §11d (library notes free for S_STUDENT, owner 2026-12-09): S_STUDENT **Notes** tab in the slot Practice left, `/library-notes` with category chips and search, SUPERADMIN `/admin/library-notes` under Content (upload with category suggestions, edit, replace, delete), `LIBRARY_NOTE` audit summaries. No `PlanGate` |

@@ -60,6 +60,7 @@ const AREAS: { prefix: string; roles: readonly Role[] }[] = [
   { prefix: '/professor', roles: ['C_PROFESSOR'] },
   { prefix: '/student', roles: ['C_STUDENT'] },
   { prefix: '/dashboard', roles: ['S_STUDENT'] },
+  { prefix: '/library-notes', roles: ['S_STUDENT'] },
 ];
 
 function inArea(pathname: string, prefix: string) {
@@ -108,7 +109,7 @@ const NAV: Record<Role, NavItem[]> = {
       to: '/admin/acts',
       label: 'Content',
       icon: DocumentIcon,
-      matches: ['/admin/acts', '/admin/sections', '/admin/caselaws', '/admin/import'],
+      matches: ['/admin/acts', '/admin/sections', '/admin/caselaws', '/admin/library-notes', '/admin/import'],
     },
     { to: '/admin/audit', label: 'Audit', icon: ClockIcon, matches: ['/admin/audit'] },
     { ...TUTOR, matches: ['/tutor', '/admin/tutor'] },
@@ -144,6 +145,8 @@ const NAV: Record<Role, NavItem[]> = {
   S_STUDENT: [
     { to: '/dashboard', label: 'Home', icon: HomeIcon, matches: ['/dashboard'] },
     { to: '/acts', label: 'Bare Acts', icon: BookIcon, matches: ['/acts', '/sections'] },
+    // Library notes (F5d), free, in the slot Solo practice left.
+    { to: '/library-notes', label: 'Notes', icon: NotesIcon, matches: ['/library-notes'] },
     TUTOR,
     { to: '/profile', label: 'Profile', icon: UserIcon, matches: ['/profile'] },
   ],
