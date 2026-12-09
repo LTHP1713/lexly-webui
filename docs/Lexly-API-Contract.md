@@ -1686,7 +1686,7 @@ Only the gateway decides a payment, never the client callback.
 ### 14.3 `POST /billing/webhooks/{gateway}` — public, signed
 Called only by the gateway. The adapter verifies the signature (`401` if it fails). If there's no adapter for `{gateway}` → `404`. A body over 64 KB is `400`. If the adapter can't check the payment right now → `503`, so the gateway delivers again. Each event is processed once per `(gateway, eventId)`, and a duplicate gets `200` with no effect. A success naming an unknown payment gets `404` and is not recorded, so the gateway's retry can apply it; a success after a failure still activates the payment. A success with the wrong amount activates nothing: the payment becomes `FAILED` and is flagged for review. No payment details are logged or stored beyond ids, amounts and statuses.
 
-**PhonePe (P8b):** the `Authorization` header is `SHA256(username:password)`, identical on every delivery, so a webhook only triggers a lookup: the outcome comes from the order status API. A job also asks about `PENDING` payments every 5 minutes, using the same event ids; any over 72 hours old become `FAILED`. A completed refund flags the payment `REFUNDED` and leaves access alone. Any other authentic delivery gets `200` and is ignored.
+**PhonePe (P8b):** the `Authorization` header is `SHA256(username:password)`, identical on every delivery, so a webhook only triggers a lookup: the outcome comes from the order status API. A job also asks about `PENDING` payments every 5 minutes, using the same event ids; any over 72 hours old become `FAILED` and are flagged `TIMED_OUT` for review. A completed refund flags the payment `REFUNDED` and leaves access alone. Any other authentic delivery gets `200` and is ignored.
 
 ### 14.4 SUPERADMIN
 
@@ -1699,7 +1699,7 @@ Called only by the gateway. The adapter verifies the signature (`401` if it fail
 | `POST /superadmin/billing/payments/{id}/resolve` | — | `200` the same row with `reviewResolvedAt` set; idempotent; a payment with no flag is `400`, unknown `404` |
 | `POST /superadmin/billing/subscriptions/{id}/revoke` | — | `200 Subscription` (`CANCELLED`, access recalculated; for `AUTO_RENEW` it's also cancelled at the gateway) |
 
-`reviewReason`: `AMOUNT_MISMATCH` (nothing activated), `PAYER_NOT_ELIGIBLE` (converted or removed; refund by hand), `REFUNDED` (decide whether to revoke).
+`reviewReason`: `AMOUNT_MISMATCH` (nothing activated), `PAYER_NOT_ELIGIBLE` (converted or removed; refund by hand), `REFUNDED` (decide whether to revoke), `TIMED_OUT` (still `PENDING` after 72 hours and failed without the gateway's answer; check the gateway and refund if money was taken). Clients show an unknown reason by its name, since more may be added.
 
 Audit: `BILLING_PLAN_UPDATED`, `BILLING_REVOKED`, `PAYMENT_SUCCEEDED`, `PAYMENT_REVIEW_FLAGGED`, `PAYMENT_REVIEW_RESOLVED`, `SUBSCRIPTION_CANCELLED`.
 
@@ -1753,3 +1753,4 @@ The `isFree` field and the `PRO_REQUIRED` error no longer exist anywhere.
 | 2026-10-28 | P8a implemented: §14 is LIVE (migration V24); gateway decided as PhonePe (adapter P8b, checkout still `503`). Library notes are gated by `PLAN_REQUIRED`. Clarified: see "As built" in §14 |
 | 2026-11-02 | P8b: PhonePe adapter for one-time passes (§14.3), migration V25. Added `GET /billing/payments/{id}`, `GET /superadmin/billing/payments`, `POST /superadmin/billing/payments/{id}/resolve`. `RATE_LIMITED` is live on checkout. The client polls the payment, not `access.status`. Minimum price 100 paise; grants within 10 years; `autoRenewAvailable` reflects the gateway. Corrected the order of checkout's checks |
 | 2026-11-02 | Solo practice (§13) deferred, out of scope. `POST /superadmin/billing/users/{userId}/grants` removed: students buy their plans. A pass bought during the trial starts when the trial ends, and `GET /billing/me` then shows it as `subscription` |
+| 2026-12-09 | §14.4: `reviewReason` `TIMED_OUT` (migration V26) for payments the reconcile job fails after 72 hours, so a deducted amount is refunded under the owner's rule of 2026-11-02 |
