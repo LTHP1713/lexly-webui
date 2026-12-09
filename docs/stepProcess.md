@@ -95,7 +95,7 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 - [x] Support address as the build setting `VITE_SUPPORT_EMAIL` (left out while unset) (2026-12-09)
 - [x] MSW tests: `PAID` (with refresh), queued pass, refresh failure, `FAILED` with and without the support address, long `PENDING` then Check again, network failure, `404`, malformed id, signed-out return through login, role guard, `403`; Buy redirect, non-https, `429`, `403` (2026-12-09)
 - [x] `e2e/f8b1-return.spec.ts` 3/3 against the local backend (seeded payments); F8a and F0 e2e re-run (2026-12-09)
-- [ ] Commit and open a PR
+- [x] Commit and open a PR (2026-12-09)
 
 ### Step 4 — Trial, plans and billing (F8a)
 
