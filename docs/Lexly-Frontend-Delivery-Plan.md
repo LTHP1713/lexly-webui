@@ -16,7 +16,7 @@
 | F5a tutor | Merged. **Never verified live**: needs the AI service on OpenAI, a re-index and `e2e/f5a-tutor.spec.ts` |
 | F5c subject notes | Merged 2026-11-23 (PRs #12, #14, review done). **`e2e/f5c-notes.spec.ts` not written, no live run** |
 | F5d, F8a, F8b.1, F6a | Not started. Backend for F5d, F8a, F8b is merged; 6a backend isn't built |
-| Solo practice | Deferred 2026-11-02. Leftover `/practice` code still to remove |
+| Solo practice | Deferred 2026-11-02. `/practice` placeholder removed 2026-12-09 (Step 2) |
 | F5 AI grading | On hold |
 | Docs | Synced 2026-12-01: contract re-copied, plan and CLAUDE.md state lines, UI spec stubs, status report, progress log |
 
@@ -141,8 +141,8 @@ One list, frontend-facing, including the polish items from section 5 (marked **P
 |---|---|---|---|---|---|
 | 1 | Approve the go-live list (plan §0) and decide its proposals 1–9 (§0.6) | Decision | Owner | Yes | Awaiting review since 2026-11-02 |
 | 2 | Support address for refunds and contact | Owner input | Owner | Yes (E4, Step 5) | Open |
-| 3 | Close out F4, F5a, F5c (Step 1) | Build | Dev | Yes | Not started |
-| 4 | Remove Solo practice (Step 2) | Build | Dev | Yes | Not started |
+| 3 | Close out F4, F5a, F5c (Step 1) | Build | Dev | Yes | Done 2026-12-01 (PR #15) |
+| 4 | Remove Solo practice (Step 2) | Build | Dev | Yes | Done 2026-12-09 |
 | 5 | Library notes F5d (Step 3) | Build | Dev | Yes | Not started |
 | 6 | Trial, plans, billing F8a (Step 4) | Build | Dev | Yes | Not started |
 | 7 | Checkout and return page (Step 5) | Build | Dev | Yes | Not started |

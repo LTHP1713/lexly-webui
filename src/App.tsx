@@ -18,7 +18,6 @@ import { SectionDetailPage } from '@/pages/content/SectionDetailPage';
 import { SectionsPage } from '@/pages/content/SectionsPage';
 import { HomePage } from '@/pages/home/HomePage';
 import { NotFoundFrame, NotFoundPage } from '@/pages/NotFoundPage';
-import { PracticePage } from '@/pages/PracticePage';
 import { ProfilePage } from '@/pages/ProfilePage';
 
 // Role areas load lazily (plan §3.1), so other roles never download them.
@@ -143,7 +142,6 @@ function App() {
               }
             >
               <Route path="/dashboard" element={<HomePage />} />
-              <Route path="/practice" element={<PracticePage />} />
             </Route>
 
             {/* SUPERADMIN */}

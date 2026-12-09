@@ -23,7 +23,7 @@ const KIND_LABELS: Record<CollegeUserKind, string> = { students: 'Students', pro
 const TOO_LARGE = 'This file is larger than 5 MB. Split it into smaller files.';
 
 const CONVERTED_NOTE =
-  'Their personal Lexly account was converted to a student account here. Their solo practice data was deleted, and their password is now their roll no.';
+  'Their personal Lexly account was converted to a student account here. Any plan they bought has ended, and their password is now their roll no.';
 
 type Phase = { step: 'idle' } | { step: 'uploading'; percent: number } | { step: 'checking' };
 

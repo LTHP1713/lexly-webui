@@ -1,4 +1,4 @@
-/* Shared by the small Practice and Profile screens. */
+/* Shared by the small Profile and Not Found screens. */
 
 .title {
   margin: 0 0 1rem;
@@ -28,13 +28,6 @@
   height: 3.5rem;
   border-radius: 14px;
   background: var(--lx-gold-soft);
-  color: var(--lx-navy);
-}
-
-.panelTitle {
-  margin: 0;
-  font-family: var(--lx-sans);
-  font-size: 1.3rem;
   color: var(--lx-navy);
 }
 

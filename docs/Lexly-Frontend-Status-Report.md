@@ -27,7 +27,7 @@
 | F8b | Checkout & hardening | Not started (backend adapter merged, gateway off) |
 | F6a | C_ADMIN analytics (Sync) | Not started (backend not built; contract §12a PROPOSED) |
 | F6a-2, F6b | Rankings; AI analysis | Optional after launch |
-| F7 | Solo practice | **Deferred** 2026-11-02; leftover `/practice` code to remove |
+| F7 | Solo practice | **Deferred** 2026-11-02; the `/practice` placeholder was removed on 2026-12-09 (Step 2) |
 
 ## 2. What a user can do today, per role
 

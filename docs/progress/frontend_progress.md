@@ -2,6 +2,16 @@
 
 ## Completed
 
+### 2026-12-09 — Step 2: Solo practice removed (Feature 3)
+
+**Status:** Done. Branch `chore/remove-solo-practice`, PR open.
+
+- **Removed:** `src/pages/PracticePage.tsx`, the `/practice` route (`App.tsx`), the `/practice` S_STUDENT area and the **Practice** nav item (`auth/roles.ts`), the Study hub tutor card's "Solo practice is coming soon", and the unused `.panelTitle` style in `SimplePage.module.css`. `/practice` now falls through to Not Found. S_STUDENT nav: Home · Bare Acts · Tutor · Profile (the freed tab goes to Library notes in Step 3).
+- **Corrected copy:** the user-import `CONVERTED` note said the student's "solo practice data was deleted", which was never true. It now says "Any plan they bought has ended" (the backend's `StudentConversionListener` ends the subscriptions).
+- **Tests and docs:** `roles.test.ts` nav lists; `e2e/f0-session.spec.ts` checks `/practice` is Not Found; the UI spec's F0.1, F0.3, F2 import note, tutor nav line and Study hub row; plan Feature 3 row, the status report and the delivery plan. The contract is re-copied from backend `main` `4254c49` (adds the `TIMED_OUT` review reason, backend PR #13), and `stepProcess.md` has the re-checked step order and the owner decisions of 2026-12-09.
+- **Verified:** `npm run build` and `npm run lint` (one older warning) pass. `npm test`: 302/305 on the full run; the 3 that timed out (glossary, notes, grading: none touched here) pass alone (44/44), which is the known load flakiness (delivery plan item 27). `e2e/f0-session.spec.ts` against the local backend (local Postgres, gateway off): 4 passed, 2 skipped (the seeded SUPERADMIN password was changed earlier, as recorded in Step 0).
+- **Left alone:** `SearchResultType` still has `QUESTION` (question-bank leftover; the backend no longer returns it). Backend comments that say "Phase 7" belong to the backend repo.
+
 ### 2026-12-01 — Step 1: F4, F5a and F5c closed out (Feature 2)
 
 **Status:** Done. Branch `test/close-out-f4-f5a-f5c`, one PR with the 2026-12-01 docs sync.
