@@ -71,7 +71,7 @@ Step numbers are IDs and keep their meaning in the delivery plan; this is the or
 | 5 | Checkout and return page, F8b.1 (Feature 6) | Done 2026-12-09 | `feature/f8b1-checkout`, PR #19 merged | Order 4. Mocks plus a seeded local backend; support address from `VITE_SUPPORT_EMAIL` |
 | 6 | C_ADMIN analytics, F6a (Feature 7) | Not started | — | Order 7. Waits for backend 6a or an agreed §12a |
 | 7 | Rate-limit copy (Feature 8) | Not started | — | Order 7. Waits for backend |
-| 8 | CSP and dependency audit (Feature 12) | Done 2026-12-10 | `feature/step8-csp-audit` | Order 5. Host header waits for E1. One dev-only `undici` advisory open until Node is upgraded |
+| 8 | CSP and dependency audit (Feature 12) | Done 2026-12-10 | `feature/step8-csp-audit`, PR #20 | Order 5. Host header waits for E1. One dev-only `undici` advisory open until Node is upgraded |
 | 9 | Delete my account (Feature 13) | Not started | — | Order 7. Waits for backend |
 | 10 | e2e regression with `open-in-view` off (Feature 11) | Not started | — | Order 7. Waits for backend |
 | 11 | Visual polish pass (P0–P12) | Not started | — | Order 6. Screenshot review (P0) first |
@@ -95,7 +95,7 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 - [x] Blob PDF in an iframe still renders under the policy in full Chromium (`object-src 'none'` doesn't block Chrome's PDF viewer) (2026-12-10)
 - [x] `npm audit`: react-router 7.18.7 and vite 8.4.2 fixed (lockfile only). `undici` (jsdom, tests only) held at 8.11.2: the fixed versions need Node ≥ 22.19 and crash the test workers on this machine's 22.14 (2026-12-10)
 - [x] `npm run test:e2e:csp` (production build under the CSP, `e2e/fixtures.ts` fails a test on any violation; probe confirmed it bites): every spec passes, F3/F4/F5a for real; F2's stale tab-bar expectation fixed (2026-12-10)
-- [ ] Commit and open a PR
+- [x] Commit and open a PR (PR #20, 2026-12-10)
 - [ ] Host sends the headers from `securityHeaders()` (E1)
 - [ ] Node upgraded to ≥ 22.22.2, then `npm audit fix` for `undici` (owner, machine)
 
