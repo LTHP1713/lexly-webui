@@ -7,7 +7,7 @@
  * through the API (F2 and F3 cover those screens). Grading doesn't wait for the due date, so the
  * assessment stays open. Desktop only: the flow is stateful.
  */
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from './fixtures'
 import { API, login, loginAndSettle, pdf } from './api'
 import { SUPERADMIN, expectNoAxeViolations, expectNoHorizontalScroll, logOut } from './support'
 

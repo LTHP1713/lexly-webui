@@ -6,7 +6,7 @@
  * section; a fresh S_STUDENT reaches Vocab from the Study hub, switches to Maxims and opens the
  * case law. Everything made here is deleted afterwards.
  */
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expect, test, type APIRequestContext } from './fixtures'
 import { API, login, loginAndSettle } from './api'
 import { SUPERADMIN, expectNoAxeViolations, signInWithEmail, superadminSignIn } from './support'
 

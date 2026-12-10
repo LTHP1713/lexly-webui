@@ -9,7 +9,7 @@
  * Never point this at a hosted database. Desktop only: stateful.
  */
 import { randomUUID } from 'node:crypto'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { API } from './api'
 import { endTrial, literal, sql } from './db'
 import { expectNoAxeViolations, signInWithEmail } from './support'

@@ -14,12 +14,13 @@ cp .env.example .env    # first time only
 npm run dev             # http://localhost:5173 (the only origin the backend's CORS allows)
 npm run build           # tsc -b type-check + vite build — the main correctness check
 npm run lint            # oxlint (.oxlintrc.json)
-npm run preview
+npm run preview         # the build, with the host's security headers (CSP)
 ```
 
-- Tests: `npm test` (Vitest + Testing Library + MSW; route tests render the real `App` via `src/test/renderApp.tsx`, and any unmocked request fails the test). `npm run test:e2e` runs the Playwright golden paths in `e2e/` against a running backend (see Current state for the Chromium path).
+- Tests: `npm test` (Vitest + Testing Library + MSW; route tests render the real `App` via `src/test/renderApp.tsx`, and any unmocked request fails the test). `npm run test:e2e` runs the Playwright golden paths in `e2e/` against a running backend (see Current state for the Chromium path). `npm run test:e2e:csp` runs the same suite on the production build under the CSP (`playwright.csp.config.ts`: builds, then `vite preview` on 5173, so stop `npm run dev` first); specs import `test` from `e2e/fixtures.ts`, which fails a test on any CSP violation.
+- Node: jsdom needs Node `^22.22.2` or `>=24.15`. This machine has 22.14, so `undici` is held at 8.11.2 in the lockfile (newer versions crash the test workers on 22.14); don't let `npm audit fix` move it until Node is upgraded.
 - To run the backend locally: in `lexly-backend`, `docker compose up -d`, then `./mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Duser.timezone=UTC"`. The dev SUPERADMIN is `superadmin@lexly.local` / `lexly-superadmin-dev` and must change its password on first login.
-- No formatter is configured. Match the surrounding code (single quotes, semicolons and 2-space indent; only the Vite template files `main.tsx` and `vite.config.ts`, and the Playwright files in `e2e/` and `playwright.config.ts`, omit semicolons).
+- No formatter is configured. Match the surrounding code (single quotes, semicolons and 2-space indent; only the Vite template files `main.tsx` and `vite.config.ts`, and the Playwright files in `e2e/`, `playwright.config.ts` and `playwright.csp.config.ts`, omit semicolons).
 
 ## Source of truth / design docs
 
@@ -75,6 +76,7 @@ npm run preview
 
 ## Security rules (plan §9)
 
+- The CSP and security headers live in `security-headers.ts` (root): the build puts the policy in a `<meta>`, `vite preview` sends the full headers, and the host must send them too (E1). A new origin (API, fonts, scripts, frames) needs a change there, and the owner's approval first.
 - The access token stays in memory only, and the refresh token only in the `HttpOnly` cookie. No auth data in `localStorage` or `sessionStorage`.
 - Render all backend text as plain text. Never use `dangerouslySetInnerHTML`, including for AI output. The only markup handling is `HighlightedSnippet` (`<b>` → `<mark>`) and the study panel's `RichText`, both built from text nodes.
 - Student answers, feedback and marks are personal data. Keep them out of URLs, logs and analytics. URLs carry ids, never names or roll numbers.

@@ -3,7 +3,7 @@
  * backend (they first ran against a mock). Each test registers its own S_STUDENT, so no seeded
  * account is touched.
  */
-import { expect, request, test, type Page } from '@playwright/test'
+import { expect, request, test, type Page } from './fixtures'
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:8080/api/v1'
 const ORIGIN = process.env.E2E_BASE_URL ?? 'http://localhost:5173'
