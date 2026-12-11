@@ -71,7 +71,7 @@ Step numbers are IDs and keep their meaning in the delivery plan; this is the or
 | 5 | Checkout and return page, F8b.1 (Feature 6) | Done 2026-12-09 | `feature/f8b1-checkout`, PR #19 merged | Order 4. Mocks plus a seeded local backend; support address from `VITE_SUPPORT_EMAIL` |
 | 6 | C_ADMIN analytics, F6a (Feature 7) | Not started | — | Order 7. Waits for backend 6a or an agreed §12a |
 | 7 | Rate-limit copy (Feature 8) | Not started | — | Order 7. Waits for backend |
-| 8 | CSP and dependency audit (Feature 12) | Done 2026-12-10 | `feature/step8-csp-audit`, PR #20 | Order 5. Host header waits for E1. One dev-only `undici` advisory open until Node is upgraded |
+| 8 | CSP and dependency audit (Feature 12) | Done 2026-12-10 | `feature/step8-csp-audit`, PR #20 | Order 5. Host header waits for E1. Node 26, audit clean |
 | 9 | Delete my account (Feature 13) | Not started | — | Order 7. Waits for backend |
 | 10 | e2e regression with `open-in-view` off (Feature 11) | Not started | — | Order 7. Waits for backend |
 | 11 | Visual polish pass (P0–P12) | Not started | — | Order 6. Screenshot review (P0) first |
@@ -97,7 +97,7 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 - [x] `npm run test:e2e:csp` (production build under the CSP, `e2e/fixtures.ts` fails a test on any violation; probe confirmed it bites): every spec passes, F3/F4/F5a for real; F2's stale tab-bar expectation fixed (2026-12-10)
 - [x] Commit and open a PR (PR #20, 2026-12-10)
 - [ ] Host sends the headers from `securityHeaders()` (E1)
-- [ ] Node upgraded to ≥ 22.22.2, then `npm audit fix` for `undici` (owner, machine)
+- [x] Node upgraded to 26.15.0 LTS (winget, owner approved); `npm audit fix` moved `undici` to 8.14.1, `npm audit` clean; vitest 5.1.2; test setup fix for Node 26's FormData and `File` (2026-12-11)
 
 ### Step 5 — Checkout and return page (F8b.1)
 
@@ -168,7 +168,6 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 | 2026-11-02 | Support address for refunds | Owner |
 | 2026-12-01 | Public landing page at `/` (new screen) | Owner decision |
 | 2026-12-01 | Backend contract inconsistencies (plan §0.6 item 8) | Backend repo |
-| 2026-12-10 | Node 22.14 is below jsdom's (`^22.22.2`) and `undici`'s (`>=22.19`) minimum; blocks the `undici` audit fix (dev-only) | Owner: upgrade Node |
 | 2026-12-09 | Delivery plan and implementation plan still list auto-renew (F8a.5–F8a.6), gated library notes and the old step order | Docs follow-up |
 
 ---
@@ -177,6 +176,7 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 
 Newest first, one line each.
 
+- 2026-12-11: Node 26.15.0 installed; `undici` audit fixed, `npm audit` clean; upload tests fixed for Node 26 (`File` swap in the test setup); 373 unit tests, F0/F5d/F8b.1 e2e under the CSP.
 - 2026-12-10: Step 8 Done; CSP (meta + preview headers), audit fixed except dev-only `undici` (Node 22.14), full e2e under the CSP passes (F2 expectation fixed), 373 unit tests.
 - 2026-12-10: Steps 0–5 confirmed complete; PR #19 merged (`a800953`).
 - 2026-12-09: Step 5 Done; F8b.1 return page built, 371 unit tests, F8b.1 e2e 3/3, F8a 6/6, F0 pass against the local backend (gateway off, seeded payments).

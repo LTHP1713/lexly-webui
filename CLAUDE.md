@@ -18,7 +18,7 @@ npm run preview         # the build, with the host's security headers (CSP)
 ```
 
 - Tests: `npm test` (Vitest + Testing Library + MSW; route tests render the real `App` via `src/test/renderApp.tsx`, and any unmocked request fails the test). `npm run test:e2e` runs the Playwright golden paths in `e2e/` against a running backend (see Current state for the Chromium path). `npm run test:e2e:csp` runs the same suite on the production build under the CSP (`playwright.csp.config.ts`: builds, then `vite preview` on 5173, so stop `npm run dev` first); specs import `test` from `e2e/fixtures.ts`, which fails a test on any CSP violation.
-- Node: jsdom needs Node `^22.22.2` or `>=24.15`. This machine has 22.14, so `undici` is held at 8.11.2 in the lockfile (newer versions crash the test workers on 22.14); don't let `npm audit fix` move it until Node is upgraded.
+- Node: 26 LTS on this machine since 2026-12-11 (jsdom needs `^22.22.2`, `^24.15` or `>=26`). On Node 26 the built-in fetch looks up the global `File` (jsdom's in tests) when Node's `FormData` wraps a Blob and when it parses a multipart body; `src/test/setup.ts` swaps Node's `File` in for just those calls. Without it every upload test fails.
 - To run the backend locally: in `lexly-backend`, `docker compose up -d`, then `./mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Duser.timezone=UTC"`. The dev SUPERADMIN is `superadmin@lexly.local` / `lexly-superadmin-dev` and must change its password on first login.
 - No formatter is configured. Match the surrounding code (single quotes, semicolons and 2-space indent; only the Vite template files `main.tsx` and `vite.config.ts`, and the Playwright files in `e2e/`, `playwright.config.ts` and `playwright.csp.config.ts`, omit semicolons).
 

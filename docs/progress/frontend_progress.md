@@ -2,6 +2,15 @@
 
 ## Completed
 
+### 2026-12-11 — Step 8: Node 26 and the last audit finding
+
+- **Status:** Done. Same branch, PR #20.
+- **What changed:** the owner approved upgrading Node, so this machine now has Node 26.15.0 LTS (winget). `npm audit fix` moved `undici` to 8.14.1, and `npm audit` is clean. Vitest moved to 5.1.2 within its range.
+  - On Node 26 the built-in fetch looks up the **global** `File` when Node's `FormData` wraps a Blob and when it parses a multipart body. In the jsdom environment that global is jsdom's `File`, so uploads reached MSW empty and `request.formData()` threw: 3–7 upload tests failed.
+  - `src/test/setup.ts` now swaps Node's `File` in for just those calls (`FormData.append`/`set`, `Request`/`Response.formData`). Replacing the globals outright broke Vitest's own fetch compat layer, and Vitest 5.2 beta has the same code.
+  - `src/test/node-buffer.d.ts` declares the one Node import, so the app's tsconfig stays free of Node types.
+- **Verified:** `npm run build`, `npm run lint`, `vitest` 373/373, and F0, F5d and F8b.1 e2e under the CSP (13 passed) on Node 26.
+
 ### 2026-12-10 — Step 8: CSP and dependency audit (Feature 12, webui part)
 
 **Status:** Done. Branch `feature/step8-csp-audit`. Steps 0–5 checked first: all ticked, PR #19 merged into `master` (`a800953`).
