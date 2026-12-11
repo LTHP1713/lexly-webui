@@ -2,6 +2,28 @@
 
 ## Completed
 
+### 2026-12-11 — Step 8: Node 26 and the last audit finding
+
+- **Status:** Done. Same branch, PR #20.
+- **What changed:** the owner approved upgrading Node, so this machine now has Node 26.15.0 LTS (winget). `npm audit fix` moved `undici` to 8.14.1, and `npm audit` is clean. Vitest moved to 5.1.2 within its range.
+  - On Node 26 the built-in fetch looks up the **global** `File` when Node's `FormData` wraps a Blob and when it parses a multipart body. In the jsdom environment that global is jsdom's `File`, so uploads reached MSW empty and `request.formData()` threw: 3–7 upload tests failed.
+  - `src/test/setup.ts` now swaps Node's `File` in for just those calls (`FormData.append`/`set`, `Request`/`Response.formData`). Replacing the globals outright broke Vitest's own fetch compat layer, and Vitest 5.2 beta has the same code.
+  - `src/test/node-buffer.d.ts` declares the one Node import, so the app's tsconfig stays free of Node types.
+- **Verified:** `npm run build`, `npm run lint`, `vitest` 373/373, and F0, F5d and F8b.1 e2e under the CSP (13 passed) on Node 26.
+
+### 2026-12-10 — Step 8: CSP and dependency audit (Feature 12, webui part)
+
+**Status:** Done. Branch `feature/step8-csp-audit`. Steps 0–5 checked first: all ticked, PR #19 merged into `master` (`a800953`).
+
+- **CSP** (`security-headers.ts`, one source for the build, `vite preview` and the host):
+  - `default-src 'self'`, `script-src 'self'`, `style-src 'self'`, `font-src 'self'`, `img-src 'self'`, `connect-src 'self'` plus the origin of `VITE_API_BASE_URL`, `frame-src blob:` (`PdfViewer`), `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, and `frame-ancestors 'none'` in the header only.
+  - No gateway origin: PhonePe is a top-level redirect. No `data:`: the build now inlines no assets (`assetsInlineLimit: 0`); before, a small font was inlined as a `data:` URL.
+  - The build puts the policy in a `<meta>` right after `<meta charset>` (fallback for preview builds). `vite preview` sends it as a header with `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` and `Permissions-Policy`; E1 copies `securityHeaders()`.
+  - Dev is unchanged: the dev server needs inline scripts and styles.
+- **Dependency audit:** react-router 7.18.4 → 7.18.7 (two high advisories, SSR and turbo-stream, which this SPA doesn't use) and vite 8.3 → 8.4.2 (dev server advisories), lockfile only. `undici` (under jsdom, tests only) stays at 8.11.2 with its high advisories open: every fixed version needs Node ≥ 22.19 and crashes the Vitest workers on this machine's Node 22.14 (jsdom already asks for `^22.22.2`). Production audit (`--omit=dev`) is clean. Fix: upgrade Node, then `npm audit fix`.
+- **E2E under the CSP:** new `npm run test:e2e:csp` (`playwright.csp.config.ts`: build, then `vite preview` on 5173 for the backend's CORS). Every spec imports `test` from the new `e2e/fixtures.ts`, which fails a test on any CSP console violation; a throwaway probe (an injected inline script) confirmed it fails.
+- **Verified:** `npm run build`, `npm run lint` (older warning only), `vitest` 373/373. Backend `main` `0f6abd2` on local Postgres (JDBC sessions in `pg_stat_activity`), gateway off, AI service up. Full CSP run: 65 passed, 1 failed, all others skipped by the phone/desktop split. The failure was F2's tab-bar expectation, stale since F5c (C_ADMIN has Notes, not Audit, on the tab bar); fixed and F2 re-run 8/8. F3, F4 and F5a (re-index and a real ask) ran for real. No CSP violation. In full Chromium a blob-URL PDF still renders in an iframe under the policy.
+
 ### 2026-12-09 — Step 5: review fixes on PR #19 (F8b.1)
 
 - **Status:** Done.

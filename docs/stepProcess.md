@@ -6,13 +6,13 @@ Live tracker for the work in hand. The steps come from `Lexly-Frontend-Delivery-
 
 **Status values:** Not started · In progress · Blocked · Done
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 ---
 
 ## Now
 
-**Current step:** Step 5 done (branch `feature/f8b1-checkout`). **Next:** Step 8 (CSP and dependency audit), then Step 11 (visual polish).
+**Current step:** Step 8 done (branch `feature/step8-csp-audit`). **Next:** Step 11 (visual polish).
 
 | Task | Status | Notes |
 |---|---|---|
@@ -68,10 +68,10 @@ Step numbers are IDs and keep their meaning in the delivery plan; this is the or
 | 2 | Remove Solo practice (Feature 3) | Done 2026-12-09 | `chore/remove-solo-practice`, PR #16 merged | Order 1 |
 | 3 | Library notes, F5d (Feature 4) | Done 2026-12-09 | `feature/f5d-library-notes`, PR #17 merged | Order 2. Free for S_STUDENT (backend PR #14 merged) |
 | 4 | Trial, plans and billing, F8a (Feature 5) | Done 2026-12-09 | `feature/f8a-billing`, PR #18 merged | Order 3. No auto-renew. `TIMED_OUT` label. DB seed helper `e2e/db.ts` |
-| 5 | Checkout and return page, F8b.1 (Feature 6) | Done 2026-12-09 | `feature/f8b1-checkout` | Order 4. Mocks plus a seeded local backend; support address from `VITE_SUPPORT_EMAIL` |
+| 5 | Checkout and return page, F8b.1 (Feature 6) | Done 2026-12-09 | `feature/f8b1-checkout`, PR #19 merged | Order 4. Mocks plus a seeded local backend; support address from `VITE_SUPPORT_EMAIL` |
 | 6 | C_ADMIN analytics, F6a (Feature 7) | Not started | — | Order 7. Waits for backend 6a or an agreed §12a |
 | 7 | Rate-limit copy (Feature 8) | Not started | — | Order 7. Waits for backend |
-| 8 | CSP and dependency audit (Feature 12) | Not started | — | Order 5 |
+| 8 | CSP and dependency audit (Feature 12) | Done 2026-12-10 | `feature/step8-csp-audit`, PR #20 | Order 5. Host header waits for E1. Node 26, audit clean |
 | 9 | Delete my account (Feature 13) | Not started | — | Order 7. Waits for backend |
 | 10 | e2e regression with `open-in-view` off (Feature 11) | Not started | — | Order 7. Waits for backend |
 | 11 | Visual polish pass (P0–P12) | Not started | — | Order 6. Screenshot review (P0) first |
@@ -86,6 +86,18 @@ Step numbers are IDs and keep their meaning in the delivery plan; this is the or
 ## Current step checklist
 
 Copy the next step's tasks here when it starts, and tick them as you go.
+
+### Step 8 — CSP and dependency audit
+
+- [x] Steps 0–5 checked complete; PR #19 merged into `master` (`a800953`) (2026-12-10)
+- [x] CSP in `security-headers.ts`: `connect-src` the origin of `VITE_API_BASE_URL`, `frame-src blob:` for `PdfViewer`, no `data:` (build `assetsInlineLimit: 0`), no gateway origin (2026-12-10)
+- [x] `<meta>` fallback in the built `index.html` (after `<meta charset>`); `vite preview` sends the full header set (CSP with `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`) for E1 to copy (2026-12-10)
+- [x] Blob PDF in an iframe still renders under the policy in full Chromium (`object-src 'none'` doesn't block Chrome's PDF viewer) (2026-12-10)
+- [x] `npm audit`: react-router 7.18.7 and vite 8.4.2 fixed (lockfile only). `undici` (jsdom, tests only) held at 8.11.2: the fixed versions need Node ≥ 22.19 and crash the test workers on this machine's 22.14 (2026-12-10)
+- [x] `npm run test:e2e:csp` (production build under the CSP, `e2e/fixtures.ts` fails a test on any violation; probe confirmed it bites): every spec passes, F3/F4/F5a for real; F2's stale tab-bar expectation fixed (2026-12-10)
+- [x] Commit and open a PR (PR #20, 2026-12-10)
+- [ ] Host sends the headers from `securityHeaders()` (E1)
+- [x] Node upgraded to 26.15.0 LTS (winget, owner approved); `npm audit fix` moved `undici` to 8.14.1, `npm audit` clean; vitest 5.1.2; test setup fix for Node 26's FormData and `File` (2026-12-11)
 
 ### Step 5 — Checkout and return page (F8b.1)
 
@@ -164,6 +176,9 @@ Copy the next step's tasks here when it starts, and tick them as you go.
 
 Newest first, one line each.
 
+- 2026-12-11: Node 26.15.0 installed; `undici` audit fixed, `npm audit` clean; upload tests fixed for Node 26 (`File` swap in the test setup); 373 unit tests, F0/F5d/F8b.1 e2e under the CSP.
+- 2026-12-10: Step 8 Done; CSP (meta + preview headers), audit fixed except dev-only `undici` (Node 22.14), full e2e under the CSP passes (F2 expectation fixed), 373 unit tests.
+- 2026-12-10: Steps 0–5 confirmed complete; PR #19 merged (`a800953`).
 - 2026-12-09: Step 5 Done; F8b.1 return page built, 371 unit tests, F8b.1 e2e 3/3, F8a 6/6, F0 pass against the local backend (gateway off, seeded payments).
 - 2026-12-09: Step 4 Done; PR #18 merged (`a7ecf75`).
 - 2026-12-09: Step 3 Done; F5d built, library notes free (backend PR #14), F5d e2e 6/6, F0 4/4, F5c 6/6. Backend restarted on `main` `0f6abd2` (V26 applied locally).

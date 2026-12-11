@@ -10,7 +10,7 @@
  * Desktop only: one run per suite is enough, and the flow is stateful.
  */
 import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import {
   changePassword,
   expectNoAxeViolations,

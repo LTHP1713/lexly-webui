@@ -7,7 +7,7 @@
  * The college, its users and the subject are set up through the API (F2 covers those screens).
  * The due date is a few minutes ahead, so the run waits for it. Desktop only: the flow is stateful.
  */
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from './fixtures'
 import { API, login, loginAndSettle, pdf } from './api'
 import { SUPERADMIN, expectNoAxeViolations, expectNoHorizontalScroll, logOut } from './support'
 
