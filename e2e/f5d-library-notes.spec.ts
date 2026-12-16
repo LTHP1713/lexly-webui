@@ -9,7 +9,7 @@
  * Ending the trial writes to the **local** Postgres through `docker exec` (`E2E_DB_CONTAINER`,
  * default `lexly-postgres-1`). Never point this at a hosted database. Desktop only: stateful.
  */
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from './fixtures'
 import { API, docx, login, loginAndSettle, pdf } from './api'
 import { endTrial } from './db'
 import { SUPERADMIN, expectNoAxeViolations, expectNoHorizontalScroll, logOut, signInWithEmail, superadminSignIn } from './support'

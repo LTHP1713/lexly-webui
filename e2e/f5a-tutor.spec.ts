@@ -7,7 +7,7 @@
  * Asking uses real quota, so the student is created fresh each run. The question must be one the
  * indexed library can answer; override it with `E2E_TUTOR_QUESTION`. Desktop only: stateful.
  */
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from './fixtures'
 import { API, login, loginAndSettle } from './api'
 import { SUPERADMIN, expectNoAxeViolations, logOut, superadminSignIn } from './support'
 

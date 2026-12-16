@@ -8,7 +8,7 @@
  *
  * Desktop only (the phone pass resizes the window itself): the flow is stateful.
  */
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import {
   changePassword,
   expectNoAxeViolations,
@@ -88,7 +88,7 @@ test('college admin: hub and nav, then a professors import', async ({ page }) =>
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
   // The college name is in the top bar, its code in the expanded sidebar.
   await expect(page.getByText(COLLEGE_NAME, { exact: true })).toBeVisible()
-  await expect(page.locator('nav[aria-label="Primary"]').last().getByRole('link', { includeHidden: true })).toHaveText(['Users', 'Subjects', 'Audit', 'Tutor', 'Library'])
+  await expect(page.locator('nav[aria-label="Primary"]').last().getByRole('link', { includeHidden: true })).toHaveText(['Users', 'Subjects', 'Notes', 'Tutor', 'Library'])
   await expectNoAxeViolations(page)
 
   await page.getByRole('main').getByRole('link', { name: /Students/ }).click()

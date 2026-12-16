@@ -8,7 +8,7 @@
  * second professor shares one note through the API so the professor filter has something to hide.
  * Desktop only: the flow is stateful.
  */
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from './fixtures'
 import { API, docx, login, loginAndSettle, pdf } from './api'
 import { SUPERADMIN, expectNoAxeViolations, expectNoHorizontalScroll, logOut } from './support'
 

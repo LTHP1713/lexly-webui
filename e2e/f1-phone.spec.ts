@@ -3,7 +3,7 @@
  * work on a phone): cards instead of tables, no sideways scroll, and an axe scan per screen.
  * Read-only apart from the sign-in, so it can run after the F1 golden path.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { expectNoAxeViolations, expectNoHorizontalScroll, superadminSignIn } from './support'
 
 test.skip(({ viewport }) => (viewport?.width ?? 0) >= 768, 'phone layout checks')

@@ -9,7 +9,7 @@
  * The ended trial, the paid plan and the flagged payment are written to the **local** Postgres
  * (`e2e/db.ts`). Never point this at a hosted database. Desktop only: stateful.
  */
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expect, test, type APIRequestContext } from './fixtures'
 import { API, login, loginAndSettle } from './api'
 import { endTrial, literal, sql } from './db'
 import { SUPERADMIN, expectNoAxeViolations, expectNoHorizontalScroll, logOut, signInWithEmail, superadminSignIn } from './support'

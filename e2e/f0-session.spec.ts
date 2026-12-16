@@ -2,7 +2,7 @@
  * F0 golden paths (plan F0 "Done when"; UI spec F0.3, F1.2). Changes no passwords: the seeded
  * SUPERADMIN is only taken as far as the forced change form. Registers one new S_STUDENT per run.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { expectNoAxeViolations, expectNoHorizontalScroll, signInWithEmail, SUPERADMIN } from './support'
 
 test('signed out: unknown URL shows NotFound, protected URL goes to login', async ({ page }) => {
