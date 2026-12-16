@@ -10,6 +10,8 @@ import base from './playwright.config'
  */
 export default defineConfig({
   ...base,
+  // Always the preview server started below, even when E2E_BASE_URL points somewhere else.
+  use: { ...base.use, baseURL: 'http://localhost:5173' },
   webServer: {
     command: 'npm run build && npx vite preview --port 5173 --strictPort',
     url: 'http://localhost:5173',

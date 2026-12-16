@@ -26,7 +26,7 @@ function cspMeta(apiBaseUrl: string): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const apiBaseUrl = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_BASE_URL || DEFAULT_API_BASE_URL
+  const apiBaseUrl = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL
   return {
     plugins: [react(), cspMeta(apiBaseUrl)],
     resolve: {

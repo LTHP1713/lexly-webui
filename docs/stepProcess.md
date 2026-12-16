@@ -6,7 +6,7 @@ Live tracker for the work in hand. The steps come from `Lexly-Frontend-Delivery-
 
 **Status values:** Not started · In progress · Blocked · Done
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 
 ---
 

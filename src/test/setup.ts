@@ -15,21 +15,30 @@ configure({ asyncUtilTimeout: 5000 });
  * `request.formData()` threw. Put Node's `File` back for just those calls; everything else keeps
  * jsdom's classes, which Vitest's fetch compat layer needs (it turns jsdom FormData into Node's).
  */
+const jsdomFile = globalThis.File;
+// Calls can overlap (a parse still reading its body while another starts), so count them and
+// put jsdom's File back only when the last one ends; restoring a saved value would leave Node's
+// File in place for good when the calls finish out of order.
+let nodeFileUsers = 0;
+
+function releaseNodeFile() {
+  nodeFileUsers -= 1;
+  if (nodeFileUsers === 0) globalThis.File = jsdomFile;
+}
+
 function withNodeFile<T>(run: () => T): T {
-  const jsdomFile = globalThis.File;
+  nodeFileUsers += 1;
   globalThis.File = NodeFile as unknown as typeof File;
   try {
     const result = run();
     if (result instanceof Promise) {
       // The parse ends after the body is read: keep Node's File until then.
-      return result.finally(() => {
-        globalThis.File = jsdomFile;
-      }) as T;
+      return result.finally(releaseNodeFile) as T;
     }
-    globalThis.File = jsdomFile;
+    releaseNodeFile();
     return result;
   } catch (error) {
-    globalThis.File = jsdomFile;
+    releaseNodeFile();
     throw error;
   }
 }
